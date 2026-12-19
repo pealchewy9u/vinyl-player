@@ -301,7 +301,11 @@
     border-radius:9px; padding:9px 12px; color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
   .play-controls button.selected { background:var(--brass); color:white; }
   .play-row { border-bottom:1px solid var(--groove); padding:10px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .play-row-title { font-weight:600; font-size:14px; }
+  .play-row-info { display:flex; align-items:center; gap:11px; flex:1; min-width:0; }
+  .play-row-text { min-width:0; flex:1; }
+  .play-cover, .play-cover-placeholder { width:48px; height:48px; flex:0 0 48px; border-radius:6px; overflow:hidden; background:var(--surface-raised); display:flex; align-items:center; justify-content:center; }
+  .play-cover img { width:100%; height:100%; object-fit:cover; }
+  .play-row-title { font-weight:600; font-size:14px; overflow-wrap:anywhere; }
   .play-row-note { font-size:11px; color:var(--text-muted); margin-top:2px; }
   .play-summary { background:var(--surface-raised); padding:12px; border-radius:12px; font-size:14px; }
   .listen-settings { border-top:1px solid var(--groove); margin-top:18px; padding-top:9px; }
@@ -1014,7 +1018,7 @@ async function undoLastPlay() {
 }
 function localTime(iso) { return new Date(iso).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
 function playCount(id) { return playEvents.filter(e=>e.recordId===id).length; }
-function playRowHtml(r, note, suffix='') { return `<div class="play-row"><div><div class="play-row-title">${escapeHtml(r.albumTitle || 'Untitled')}</div><div class="play-row-note">${escapeHtml(note)}</div></div><button type="button" class="plays-button" data-play-id="${escapeHtml(r.id)}">＋ Played</button></div>`; }
+function playRowHtml(r, note, suffix='') { return `<div class="play-row"><div class="play-row-info">${coverHtml(r, 'play-cover', 'play-cover-placeholder')}<div class="play-row-text"><div class="play-row-title">${escapeHtml(r.albumTitle || 'Untitled')}</div><div class="play-row-note">${escapeHtml(note)}</div></div></div><button type="button" class="plays-button" data-play-id="${escapeHtml(r.id)}">＋ Played</button></div>`; }
 function renderPlays() {
   const el = document.getElementById('plays-view');
   const seenIds = new Set(playEvents.map(e=>e.recordId));
