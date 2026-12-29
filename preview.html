@@ -42,6 +42,9 @@ button{ font:inherit; color:inherit; }
 .search svg{ width:16px; height:16px; color:var(--muted); flex:none; }
 .search input{ border:0; outline:0; background:transparent; flex:1; font-size:17px; color:var(--text); min-width:0; }
 .search input::placeholder{ color:var(--muted); }
+.filters{ display:flex; gap:8px; margin:0 0 6px; }
+.filters select{ flex:1; min-width:0; appearance:none; -webkit-appearance:none; font:inherit; font-size:15px; color:var(--text); background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; border:1px solid var(--line); border-radius:10px; padding:9px 30px 9px 12px; }
+#rec-count{ margin:2px 0 10px; font-size:14px; }
 .chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 -16px 10px; padding-left:16px; padding-right:16px; scrollbar-width:none; }
 .chips::-webkit-scrollbar{ display:none; }
 .chip{ flex:none; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:6px 13px; font-size:14px; cursor:pointer; white-space:nowrap; }
@@ -112,6 +115,12 @@ button{ font:inherit; color:inherit; }
 .sheet-top button{ border:0; background:none; color:var(--brass); font-weight:600; font-size:17px; cursor:pointer; padding:4px 0; }
 .sheet-body{ overflow-y:auto; padding:4px 16px calc(30px + env(safe-area-inset-bottom,0px)); flex:1; }
 .sheet-hero{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+.detail-head{ display:flex; gap:16px; align-items:flex-start; margin:4px 0 14px; }
+.detail-head .art{ width:128px; height:128px; border-radius:6px; box-shadow:var(--shadow); } .detail-head .art .art-t{ font-size:12px; } .detail-head .art .art-a{ font-size:9px; }
+.detail-head .dh-text{ min-width:0; flex:1; } .detail-head h2{ font-size:21px; margin:2px 0 2px; line-height:1.2; } .detail-head p{ margin:0 0 6px; color:var(--muted); }
+.detail-head .tags{ justify-content:flex-start; margin:6px 0 10px; } .detail-head .btn{ padding:8px 14px; font-size:14px; }
+.facts{ display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin:0; }
+.facts div{ min-width:0; } .facts dt{ color:var(--muted); font-size:12.5px; } .facts dd{ margin:1px 0 0; font-size:15px; overflow-wrap:anywhere; }
 .sheet-hero .art{ width:240px; height:240px; border-radius:6px; box-shadow:var(--shadow); margin:6px 0 16px; } .sheet-hero .art .art-t{ font-size:22px; } .sheet-hero .art .art-a{ font-size:12px; }
 .sheet-hero h2{ font-size:24px; margin:0; } .sheet-hero p{ margin:4px 0 0; color:var(--muted); }
 .tags{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:12px 0 4px; }
@@ -173,7 +182,7 @@ button{ font:inherit; color:inherit; }
   #v-records.active{ display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,32%); gap:28px; padding-right:0; overflow:hidden; }
   .rec-main{ overflow-y:auto; min-width:0; padding-bottom:40px; }
   .pane{ display:block; overflow-y:auto; background:var(--surface-2); border-left:1px solid var(--line); padding:20px 22px 40px; }
-  .pane .sheet-hero .art{ width:min(100%,280px); height:auto; aspect-ratio:1; }
+  .pane .detail-head .art{ width:150px; height:150px; }
   .flow{ margin:0; padding-top:30px; }
   .flow-caption{ min-height:0; }
   .cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:0 18px; align-items:start; }
@@ -181,6 +190,8 @@ button{ font:inherit; color:inherit; }
   .large-title{ margin-top:22px; }
   .row-sel{ background:var(--brass-soft); }
   .lbl-wide{ display:inline; } .lbl-narrow{ display:none; }
+  .sheet{ left:auto; right:0; top:0; bottom:0; width:min(460px,92vw); max-width:none; margin:0; height:100%; border-radius:0; transform:translateX(105%); box-shadow:-10px 0 40px rgba(0,0,0,.22); }
+  .sheet.open{ transform:none; } .sheet .grab{ display:none; } .sheet-top{ padding-top:12px; }
   .flow-caption [data-open]{ display:none; }
 }
 @media (min-width:1400px){ #v-records.active{ grid-template-columns:minmax(0,1fr) 440px; } }
@@ -203,9 +214,10 @@ button{ font:inherit; color:inherit; }
     <div class="large-title">Records</div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Artist, album, song, catalog no." autocomplete="off" aria-label="Search records"></div>
-    <div class="chips" id="cat-chips" role="group" aria-label="Category"></div>
+    <div class="filters"><select id="f-cat" aria-label="Category"></select><select id="f-own" aria-label="New or pre-owned"><option value="">New &amp; Pre-owned</option><option value="New">New</option><option value="Pre-Owned">Pre-owned</option></select></div>
+    <p class="subtitle" id="rec-count"></p>
     <div class="segmented" id="mode" role="tablist" aria-label="View"><button data-mode="flow" class="on">Cover Flow</button><button data-mode="list"><span class="lbl-narrow">List</span><span class="lbl-wide">Grid</span></button></div>
-    <div id="records-body"></div>
+    <div id="records-body"><div id="flow-box"></div><div id="list-box" hidden></div></div>
    </div>
    <aside class="pane" id="pane" aria-label="Selected record"></aside>
   </section>
@@ -304,37 +316,52 @@ function hideToast(){ $('#toast').classList.remove('show'); }
 function filtered(){ const q=state.q.trim().toLowerCase();
   return records.filter(r=>(!state.cat||r.category===state.cat)&&(!state.own||r.ownership===state.own)&&
     (!q||[r.albumTitle,r.artist,r.label,r.catalogNumber,r.musicDirector,r.category,...(r.tracks||[]).map(t=>t.songTitle+' '+t.singers)].join(' ').toLowerCase().includes(q))); }
+function renderFilters(){ const sel=$('#f-cat'); if(sel.options.length)return;
+  const cats=[...new Set(records.map(r=>r.category).filter(Boolean))].sort((a,b)=>records.filter(r=>r.category===b).length-records.filter(r=>r.category===a).length);
+  sel.innerHTML=`<option value="">All categories</option>`+cats.map(c=>`<option value="${esc(c)}">${esc(c)} (${records.filter(r=>r.category===c).length})</option>`).join(''); }
 function renderChips(){ const cats=[...new Set(records.map(r=>r.category).filter(Boolean))].sort((a,b)=>records.filter(r=>r.category===b).length-records.filter(r=>r.category===a).length);
   const all=[['','All',''],...cats.map(c=>[c,c,'cat']),['New','New','own'],['Pre-Owned','Pre-owned','own']];
   $('#cat-chips').innerHTML=all.map(([v,l,kind])=>{const on=kind==='own'?state.own===v:(kind==='cat'?state.cat===v:(!state.cat&&!state.own));
     return `<button class="chip${on?' on':''}" data-kind="${kind}" data-v="${esc(v)}">${esc(l)}</button>`}).join(''); }
-function renderRecords(){ renderChips(); const list=filtered(); const body=$('#records-body');
-  if(!list.length){body.innerHTML='<div class="empty">No records match.</div>';return}
-  if(state.mode==='list'&&wide()){ if(!state.selected||!list.some(r=>r.id===state.selected))state.selected=list[0].id;
-    body.innerHTML=`<div class="gallery">${list.map(r=>`<div class="tile${r.id===state.selected?' sel':''}" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="tt">${esc(r.albumTitle)}</div><div class="ta">${esc(r.artist)}${r.y.original?' · '+r.y.original:''}</div></div>`).join('')}</div><div class="count-note">${list.length} records</div>`;
-    renderPane(); return; }
-  if(state.mode==='list'){ const groups={}; list.forEach(r=>{const k=/[a-z]/i.test((r.albumTitle||'?')[0])?r.albumTitle[0].toUpperCase():'#';(groups[k]=groups[k]||[]).push(r)});
-    body.innerHTML=Object.keys(groups).sort().map(k=>`<div class="section-head">${k}</div><div class="group">${groups[k].map(r=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}${yearText(r)?' · '+esc(yearText(r)):''}</div></div>${playCount(r.id)?`<span class="badge">${playCount(r.id)}×</span>`:''}<span class="chev">›</span></div>`).join('')}</div>`).join('')
-      +`<div class="count-note">${list.length} records</div>`; return; }
+let builtFor=null;
+function renderRecords(force){ renderFilters(); const list=filtered(); const key=[state.q,state.cat,state.own,wide()].join('|');
+  $('#rec-count').textContent=`${list.length} ${list.length===1?'record':'records'}${state.cat?' · '+state.cat:''}${state.own?' · '+(state.own==='New'?'new':'pre-owned'):''}`;
+  $('#flow-box').hidden=state.mode!=='flow'; $('#list-box').hidden=state.mode!=='list';
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
+  if(builtFor===key&&!force){
+    if(state.mode==='flow'&&$('#flow-box').dataset.pending&&$('#flow-box')._place){ delete $('#flow-box').dataset.pending; requestAnimationFrame(()=>$('#flow-box')._place()); }
+    if(wide()){ if(state.mode==='flow'){const r=flowList[state.flowIndex];if(r)state.selected=r.id} renderPane(); markSelected(); } return; }
+  builtFor=key; buildList(list); buildFlow(list); if(wide())renderPane(); }
+function markSelected(){ document.querySelectorAll('.tile,.row[data-open]').forEach(t=>t.classList.toggle('sel',t.dataset.open===state.selected)); }
+function buildList(list){ const box=$('#list-box');
+  if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
+  if(wide()){ if(!state.selected||!list.some(r=>r.id===state.selected))state.selected=list[0].id;
+    box.innerHTML=`<div class="gallery">${list.map(r=>`<div class="tile${r.id===state.selected?' sel':''}" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="tt">${esc(r.albumTitle)}</div><div class="ta">${esc(r.artist)}${r.y.original?' · '+r.y.original:''}</div></div>`).join('')}</div>`; return; }
+  const groups={}; list.forEach(r=>{const k=/[a-z]/i.test((r.albumTitle||'?')[0])?r.albumTitle[0].toUpperCase():'#';(groups[k]=groups[k]||[]).push(r)});
+  box.innerHTML=Object.keys(groups).sort().map(k=>`<div class="section-head">${k}</div><div class="group">${groups[k].map(r=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}${yearText(r)?' · '+esc(yearText(r)):''}</div></div>${playCount(r.id)?`<span class="badge">${playCount(r.id)}×</span>`:''}<span class="chev">›</span></div>`).join('')}</div>`).join(''); }
+let flowList=[];
+function buildFlow(list){ const box=$('#flow-box'); flowList=list;
+  if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
   state.flowIndex=Math.min(state.flowIndex,list.length-1);
-  body.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r)}<div class="reflect">${art(r)}</div></div>`).join('')}<div class="flow-pad"></div></div>
-    <div class="flow-caption" id="flow-caption"></div><div class="count-note">${list.length} records · swipe to browse</div>`;
+  box.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r)}<div class="reflect">${art(r)}</div></div>`).join('')}<div class="flow-pad"></div></div>
+    <div class="flow-caption" id="flow-caption"></div><div class="count-note">Swipe to browse</div>`;
   const flow=$('#flow'); const cards=[...flow.querySelectorAll('.flow-card')];
-  let raf=0; const update=()=>{raf=0;const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards[0]?cards[0].offsetWidth:220;
+  let raf=0; const update=()=>{raf=0; if(box.hidden||!flow.isConnected)return; const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards[0]?cards[0].offsetWidth:220;
     cards.forEach((c,i)=>{const center=c.offsetLeft+c.offsetWidth/2;const d=(center-mid)/cw;const cl=Math.max(-3,Math.min(3,d));
       c.style.transform=`translateZ(${-Math.abs(cl)*90}px) rotateY(${cl*-48}deg) scale(${Math.max(.72,1-Math.abs(cl)*.12)})`;
       c.style.zIndex=String(10-Math.round(Math.abs(cl)));c.style.opacity=Math.abs(cl)>2.6?'0':'1';if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
-    if(best!==state.flowIndex||!$('#flow-caption').innerHTML){state.flowIndex=best;caption(list[best]);if(wide()){state.selected=list[best].id;renderPane()}}};
+    const cap=$('#flow-caption'); if(cap&&(best!==state.flowIndex||!cap.innerHTML)){state.flowIndex=best;caption(list[best]);if(wide()){state.selected=list[best].id;renderPane()}}};
   flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
-  const target=cards[state.flowIndex]; flow.scrollLeft=target?target.offsetLeft+target.offsetWidth/2-flow.clientWidth/2:0; update();
+  const place=()=>{const t=cards[state.flowIndex];flow.scrollLeft=t?t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2:0;update()};
+  box._place=place; if(box.hidden) box.dataset.pending='1'; else place();
   cards.forEach((c,i)=>c.onclick=()=>{ if(i===state.flowIndex) openSheet(c.dataset.id); else c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }); }
-function caption(r){ if(!r)return; const n=playCount(r.id);
+function caption(r){ if(!r||!$('#flow-caption'))return; const n=playCount(r.id);
   $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
    <div class="flow-actions"><button class="btn small" data-open="${esc(r.id)}">Details</button><button class="btn small primary" data-play="${esc(r.id)}">Played today</button></div>`; }
 
 /* ---------- detail sheet ---------- */
 let sheetId=null;
-function openSheet(id){ if(wide()&&state.tab==='records'){ state.selected=id; renderPane(); document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.open===id)); return; }
+function openSheet(id){ if(wide()&&state.tab==='records'){ state.selected=id; renderPane(); markSelected(); return; }
   if(!byId[id])return; sheetId=id; $('#sheet-body').innerHTML=detailHtml(id);
   $('#sheet-body').scrollTop=0; $('#scrim').classList.add('open'); $('#sheet').classList.add('open'); $('#sheet').style.transform=''; }
 function renderPane(){ const pane=$('#pane'); if(!pane||!wide())return; const id=state.selected||(filtered()[0]||{}).id; pane.innerHTML=id?detailHtml(id):''; pane.scrollTop=0; }
@@ -347,15 +374,15 @@ function detailHtml(id){ const r=byId[id];
   let cmp=''; if(askINR!=null&&paidINR){const d=askINR-paidINR,p=Math.round(Math.abs(d)/paidINR*100);cmp=p<1?'<div class="cmp">About what you paid</div>':`<div class="cmp ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${inr(Math.abs(d))} ${d>0?'above':'below'} what you paid (${p}%)</div>`}
   const marketLine=r.marketPriceStatus==='Listed'&&r.ask!=null?(valCur(r)==='USD'?usd(r.ask)+' · '+inr(r.ask*fx):inr(r.ask)):(r.marketPriceStatus||'Not checked yet');
   const lp=lastPlay(id);
-  return `<div class="sheet-hero">${art(r)}<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p>
-     <div class="tags">${[r.category,r.format,r.ownership,r.language].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>
-   <div class="flow-actions" style="margin:6px 0 16px"><button class="btn primary" data-play="${esc(r.id)}">Played today</button></div>
+  const fact=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
+  return `<div class="detail-head">${art(r)}<div class="dh-text"><h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p>
+     <div class="tags">${[r.category,r.format,r.ownership,r.language].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+     <button class="btn primary" data-play="${esc(r.id)}">Played today</button></div></div>
    <div class="card"><h3>Prices</h3><div class="price-pair"><div><small>You paid</small><b>${esc(paidText(r))}</b></div><div><small>${r.marketPriceStatus==='Listed'?'Asking online':'Market'}</small><b style="font-size:${r.marketPriceStatus==='Listed'?18:14}px">${esc(marketLine)}</b></div></div>${cmp}</div>
-   <div class="card"><h3>Details</h3><dl class="kv">
-     ${r.y.original?`<dt>Original release</dt><dd>${r.y.original}</dd>`:''}${r.y.pressing?`<dt>This pressing</dt><dd>${r.y.pressing}</dd>`:''}
-     ${r.musicDirector?`<dt>Music</dt><dd>${esc(r.musicDirector)}</dd>`:''}<dt>Label</dt><dd>${esc(r.label||'—')}</dd>
-     ${r.catalogNumber?`<dt>Catalog no.</dt><dd>${esc(r.catalogNumber)}</dd>`:''}<dt>Discs</dt><dd>${esc(r.discCount||1)}</dd>
-     <dt>Played</dt><dd>${playCount(id)?`${playCount(id)}× · last ${new Date(lp.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Not yet'}</dd></dl>
+   <div class="card"><h3>Details</h3><dl class="facts">
+     ${fact('Original release',r.y.original)}${fact('This pressing',r.y.pressing)}${fact('Music',r.musicDirector)}${fact('Label',r.label||'—')}
+     ${fact('Catalog no.',r.catalogNumber)}${fact('Discs',String(r.discCount||1))}
+     ${fact('Played',playCount(id)?`${playCount(id)}× · last ${new Date(lp.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Not yet')}</dl>
      ${r.y.raw&&r.y.pressing?`<p class="note" style="margin:10px 0 0">From your notes: “${esc(r.y.raw)}”</p>`:''}</div>
    <div class="card"><h3>Tracklist · ${(r.tracks||[]).length} songs</h3>${trackHtml}</div>
    ${r.discogsLink?`<a class="link-btn" href="${esc(r.discogsLink)}" target="_blank" rel="noopener">Open on Discogs</a>`:''}`; }
@@ -435,19 +462,18 @@ function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumb
    </div></div><p class="note">This preview reads your live collection.json and Photos folder. Tidying is for display only; your files are not changed.</p>`; }
 
 /* ---------- navigation & events ---------- */
-function refreshAll(){ if(state.tab==='records'&&wide())renderPane(); if(state.tab==='records'){ if(state.mode==='flow'){const list=filtered();caption(list[state.flowIndex]);} else renderRecords(); }
+function refreshAll(){ if(state.tab==='records'){ if(wide())renderPane(); caption(flowList[state.flowIndex]); if(state.mode==='list'&&!wide())buildList(filtered()); }
   if(state.tab==='plays')renderPlays(); if(state.tab==='value')renderValue(); if(sheetId){$('#sheet-body').innerHTML=detailHtml(sheetId)} }
 function showTab(t){ state.tab=t; document.querySelectorAll('.tabbar button,.side-nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); if(sheetId)closeSheet();
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+t));
   ({records:renderRecords,summary:renderSummary,value:renderValue,plays:renderPlays,settings:renderSettings})[t](); }
 document.querySelectorAll('.tabbar,.side-nav').forEach(n=>n.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)}));
 
-let wasWide=wide(); addEventListener('resize',()=>{ if(wide()!==wasWide){wasWide=wide(); if(wasWide&&sheetId)closeSheet(); showTab(state.tab);} });
+let wasWide=wide(); addEventListener('resize',()=>{ if(wide()!==wasWide){wasWide=wide(); if(sheetId)closeSheet(); builtFor=null; showTab(state.tab);} });
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'); if(o&&!e.target.closest('[data-play]')){openSheet(o.dataset.open);return}
   const p=e.target.closest('[data-play]'); if(p){markPlayed(p.dataset.play);return}
-  const c=e.target.closest('#cat-chips .chip'); if(c){const k=c.dataset.kind,v=c.dataset.v; if(!k){state.cat='';state.own=''} else if(k==='cat')state.cat=state.cat===v?'':v; else state.own=state.own===v?'':v; state.flowIndex=0; renderRecords();return}
-  const m=e.target.closest('#mode [data-mode]'); if(m){state.mode=m.dataset.mode;document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b===m));renderRecords();return}
+  const m=e.target.closest('#mode [data-mode]'); if(m){ if(state.mode!==m.dataset.mode){state.mode=m.dataset.mode;renderRecords()} return }
   const pf=e.target.closest('[data-pf]'); if(pf){state.playsFilter=pf.dataset.pf;if(pf.dataset.pf==='random')state.randomId=null;renderPlays();return}
   if(e.target.closest('#pick-again')){state.randomId=null;renderPlays();return}
   const th=e.target.closest('[data-theme-set]'); if(th){theme=th.dataset.themeSet;store.set('theme',theme);applyTheme();renderSettings();return}
@@ -455,12 +481,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet(); const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
 document.addEventListener('change',e=>{ if(e.target.id==='fx'){const v=Number(e.target.value); if(v>0){fx=v;store.set('fx',fx);toast('Exchange rate saved')}else e.target.value=fx} });
 $('#q').addEventListener('input',e=>{state.q=e.target.value;state.flowIndex=0;renderRecords()});
+$('#f-cat').addEventListener('change',e=>{state.cat=e.target.value;state.flowIndex=0;renderRecords()});
+$('#f-own').addEventListener('change',e=>{state.own=e.target.value;state.flowIndex=0;renderRecords()});
 $('#scrim').onclick=closeSheet; $('#sheet-done').onclick=closeSheet;
 (async function boot(){
-  $('#records-body').innerHTML='<div class="empty">Loading your collection…</div>';
+  $('#flow-box').innerHTML='<div class="empty">Loading your collection…</div>';
   try{ const res=await fetch('./collection.json',{cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status); RAW=await res.json(); }
   catch(e){ try{ RAW=JSON.parse(localStorage.getItem('vinyl-cache')||'[]') }catch(_){ RAW=[] } }
-  if(!RAW.length){ $('#records-body').innerHTML='<div class="empty">Could not load collection.json. Put preview.html in the same folder as your app.</div>'; return; }
+  if(!RAW.length){ $('#flow-box').innerHTML='<div class="empty">Could not load collection.json. Put preview.html in the same folder as your app.</div>'; return; }
   prepare(); $('#side-foot').textContent=`${records.length} records · preview`; showTab('records');
 })();
 </script>
