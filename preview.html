@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vinyl Collection – preview</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A preview of a personal vinyl record collection app styled like an iPhone app. Browse records in Cover Flow or a list, open a record sheet with tracklist and prices, see collection summary and value, and log listening. Warm cream and brass record-shop look with a dark mode.">
+<meta name="theme-color" content="#FFF8EC">
+<style>
+:root{
+  --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBEFDB; --raised:#F5E6C8; --line:#EBDDC3;
+  --brass:#C9692A; --brass-soft:#F6DFC8; --maroon:#B3261E; --text:#2E1F12; --muted:#7A6449;
+  --good:#2E7D4F; --bad:#B3261E; --shadow:0 10px 30px rgba(58,38,21,.18); --bar:rgba(255,248,236,.86);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
+  --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
+  --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); color-scheme:dark; }
+:root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+body::before{ content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg); }
+*,*::before,*::after{ box-sizing:inherit; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; height:100%; background:var(--bg); color:var(--text);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+button{ font:inherit; color:inherit; }
+#app{ height:100%; display:flex; flex-direction:column; }
+.side-nav{ display:none; }
+.pane{ display:none; }
+:root{ --cover:min(72vw,40vh,320px); }
+.view{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
+.view.active{ display:block; }
+.large-title{ font-size:34px; font-weight:700; letter-spacing:.2px; margin:14px 0 4px; }
+.subtitle{ color:var(--muted); font-size:15px; margin:0 0 14px; }
+/* search + filters */
+.search{ display:flex; align-items:center; gap:8px; background:var(--raised); border-radius:11px; padding:8px 10px; margin:6px 0 10px; }
+.search svg{ width:16px; height:16px; color:var(--muted); flex:none; }
+.search input{ border:0; outline:0; background:transparent; flex:1; font-size:17px; color:var(--text); min-width:0; }
+.search input::placeholder{ color:var(--muted); }
+.chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 -16px 10px; padding-left:16px; padding-right:16px; scrollbar-width:none; }
+.chips::-webkit-scrollbar{ display:none; }
+.chip{ flex:none; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:6px 13px; font-size:14px; cursor:pointer; white-space:nowrap; }
+.chip.on{ background:var(--brass); border-color:var(--brass); color:#fff; }
+.segmented{ display:flex; background:var(--raised); border-radius:9px; padding:2px; margin:0 0 12px; }
+.segmented button{ flex:1; border:0; background:transparent; padding:7px 4px; border-radius:7px; font-size:14px; font-weight:500; cursor:pointer; color:var(--text); }
+.segmented button.on{ background:var(--surface); box-shadow:0 1px 4px rgba(0,0,0,.14); font-weight:600; }
+/* stand-in covers */
+.art{ position:relative; border-radius:6px; overflow:hidden; flex:none;
+  background:linear-gradient(145deg,hsl(var(--h) 45% 40%),hsl(calc(var(--h) + 35) 50% 22%)); color:#fff; }
+.art::after{ content:""; position:absolute; right:-28%; top:50%; width:70%; aspect-ratio:1; transform:translateY(-50%); border-radius:50%;
+  background:repeating-radial-gradient(circle,#111 0 2px,#1c1c1c 2px 4px); box-shadow:0 0 0 2px rgba(0,0,0,.25); }
+.art::before{ content:""; position:absolute; right:calc(-28% + 25%); top:50%; width:20%; aspect-ratio:1; transform:translate(50%,-50%); border-radius:50%;
+  background:hsl(calc(var(--h) + 180) 60% 62%); z-index:1; }
+.art img.photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:3; background:var(--raised); }
+.art .art-t{ position:absolute; left:8%; top:8%; right:40%; font-weight:800; line-height:1.05; text-shadow:0 1px 2px rgba(0,0,0,.35); z-index:2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; }
+.art .art-a{ position:absolute; left:8%; bottom:8%; right:40%; opacity:.85; z-index:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* list */
+.section-head{ position:sticky; top:0; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; padding:12px 4px 6px; z-index:2; }
+.group{ background:var(--surface); border-radius:12px; overflow:hidden; }
+.row{ display:flex; align-items:center; gap:12px; padding:10px 12px; cursor:pointer; position:relative; }
+.row+.row::before{ content:""; position:absolute; left:72px; right:0; top:0; border-top:1px solid var(--line); }
+.row .art{ width:48px; height:48px; border-radius:5px; } .row .art .art-t{ font-size:6px; } .row .art .art-a{ display:none; }
+.row-text{ flex:1; min-width:0; }
+.row-title{ font-size:16px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row-sub{ font-size:13.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chev{ color:var(--muted); opacity:.6; font-size:20px; }
+.badge{ font-size:12px; color:var(--brass); font-weight:600; }
+/* cover flow */
+.flow{ display:flex; gap:0; overflow-x:auto; scroll-snap-type:x mandatory; perspective:900px; padding:24px 0 8px; margin:0 -16px; scrollbar-width:none; }
+.flow::-webkit-scrollbar{ display:none; }
+.flow-pad{ flex:none; width:calc(50% - var(--cover) / 2); }
+.flow-card{ flex:none; width:var(--cover); scroll-snap-align:center; transition:transform .12s ease-out,opacity .12s; transform-style:preserve-3d; cursor:pointer; }
+.flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:var(--shadow); } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
+.flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.25; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
+.flow-card .reflect .art{ box-shadow:none; }
+.flow-caption{ text-align:center; padding:4px 10px 0; min-height:112px; }
+.flow-caption h2{ font-size:20px; margin:0 0 2px; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
+.flow-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
+.btn{ border:0; border-radius:10px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; background:var(--raised); color:var(--text); }
+.btn.primary{ background:var(--brass); color:#fff; }
+.btn.small{ padding:7px 12px; font-size:14px; }
+.count-note{ text-align:center; color:var(--muted); font-size:13px; margin-top:16px; }
+/* cards & stats */
+.card{ background:var(--surface); border-radius:14px; padding:16px; margin-bottom:14px; }
+.card h3{ margin:0 0 12px; font-size:15px; color:var(--muted); font-weight:600; }
+.stats{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px; }
+.stat{ background:var(--surface); border-radius:14px; padding:12px; }
+.stat strong{ display:block; font-size:24px; font-weight:700; } .stat span{ color:var(--muted); font-size:13px; }
+.bar-row{ margin:0 0 10px; } .bar-top{ display:flex; justify-content:space-between; font-size:14.5px; margin-bottom:4px; }
+.bar-track{ height:8px; background:var(--raised); border-radius:6px; overflow:hidden; } .bar-fill{ height:100%; background:var(--brass); border-radius:6px; }
+.hero{ background:linear-gradient(140deg,var(--brass),#8E3B12); color:#fff; border-radius:18px; padding:20px; margin-bottom:14px; }
+.hero small{ opacity:.85; font-size:13px; } .hero .big{ font-size:36px; font-weight:800; margin:2px 0 8px; letter-spacing:-.5px; }
+.hero .split{ display:flex; gap:22px; font-size:14px; } .hero .split b{ display:block; font-size:17px; }
+.delta{ display:inline-block; background:rgba(255,255,255,.18); border-radius:999px; padding:3px 10px; font-weight:700; font-size:14px; margin-bottom:12px; }
+.note{ color:var(--muted); font-size:13px; line-height:1.45; }
+.kv{ display:grid; grid-template-columns:auto 1fr; gap:8px 14px; font-size:15px; }
+.kv dt{ color:var(--muted); } .kv dd{ margin:0; text-align:right; }
+/* detail sheet */
+.scrim{ position:fixed; inset:0; background:rgba(0,0,0,.38); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40; }
+.scrim.open{ opacity:1; pointer-events:auto; }
+.sheet{ position:fixed; left:0; right:0; bottom:0; max-width:760px; margin:0 auto; height:calc(100% - 44px - env(safe-area-inset-top,0px)); background:var(--bg);
+  border-radius:14px 14px 0 0; transform:translateY(105%); transition:transform .32s cubic-bezier(.2,.8,.2,1); z-index:41; display:flex; flex-direction:column; box-shadow:0 -10px 40px rgba(0,0,0,.25); }
+.sheet.open{ transform:translateY(0); }
+.sheet .grab{ padding:8px 0 4px; display:flex; justify-content:center; cursor:grab; touch-action:none; flex:none; }
+.sheet .grab span{ width:38px; height:5px; border-radius:3px; background:var(--line); }
+.sheet-top{ display:flex; justify-content:flex-end; padding:0 16px; flex:none; touch-action:none; }
+.sheet-top button{ border:0; background:none; color:var(--brass); font-weight:600; font-size:17px; cursor:pointer; padding:4px 0; }
+.sheet-body{ overflow-y:auto; padding:4px 16px calc(30px + env(safe-area-inset-bottom,0px)); flex:1; }
+.sheet-hero{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+.sheet-hero .art{ width:240px; height:240px; border-radius:6px; box-shadow:var(--shadow); margin:6px 0 16px; } .sheet-hero .art .art-t{ font-size:22px; } .sheet-hero .art .art-a{ font-size:12px; }
+.sheet-hero h2{ font-size:24px; margin:0; } .sheet-hero p{ margin:4px 0 0; color:var(--muted); }
+.tags{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:12px 0 4px; }
+.tag{ background:var(--brass-soft); color:var(--brass); border-radius:999px; padding:4px 10px; font-size:13px; font-weight:600; }
+.price-pair{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.price-pair div{ background:var(--surface-2); border-radius:10px; padding:10px; }
+.price-pair small{ color:var(--muted); font-size:12.5px; display:block; } .price-pair b{ font-size:18px; }
+.cmp{ margin-top:10px; font-size:14px; font-weight:600; } .cmp.up{ color:var(--good); } .cmp.down{ color:var(--bad); }
+.side-h{ font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 6px; letter-spacing:.3px; }
+.track{ display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:15px; }
+.track:first-of-type{ border-top:0; }
+.track .n{ color:var(--muted); width:20px; flex:none; text-align:right; } .track .t{ flex:1; }
+.track .s{ display:block; color:var(--muted); font-size:13px; } .track .warn{ display:block; color:var(--brass); font-size:12.5px; margin-top:2px; }
+.link-btn{ display:block; text-align:center; text-decoration:none; color:var(--brass); font-weight:600; padding:12px; background:var(--surface); border-radius:12px; margin-top:4px; }
+/* tab bar */
+.tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--bar); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+  border-top:1px solid var(--line); padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px)); }
+.tabbar nav{ max-width:760px; margin:0 auto; display:flex; }
+.tabbar button{ flex:1; border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; font-weight:500; color:var(--muted); cursor:pointer; padding:2px 0; }
+.tabbar button svg{ width:25px; height:25px; } .tabbar button.on{ color:var(--brass); }
+/* settings list */
+.ios-list{ background:var(--surface); border-radius:12px; overflow:hidden; margin-bottom:22px; }
+.ios-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; min-height:46px; }
+.ios-row+.ios-row{ border-top:1px solid var(--line); }
+.ios-row .l{ flex:1; min-width:0; } .ios-row .l small{ display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+.ios-row input[type=number]{ width:90px; text-align:right; border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:var(--surface-2); color:var(--text); font-size:16px; }
+.list-head{ color:var(--muted); font-size:13px; margin:0 4px 6px; text-transform:none; font-weight:600; }
+.issue{ display:flex; gap:10px; align-items:flex-start; }
+.dot{ width:9px; height:9px; border-radius:50%; margin-top:6px; flex:none; } .dot.ok{ background:var(--good); } .dot.warn{ background:#D08A1E; } .dot.info{ background:var(--muted); }
+.toast{ position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,20px); background:var(--text); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:14px;
+  display:flex; gap:12px; align-items:center; opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; z-index:60; max-width:calc(100% - 32px); }
+.toast.show{ opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+.toast button{ border:0; background:none; color:var(--brass); font-weight:700; cursor:pointer; padding:0; }
+.empty{ text-align:center; color:var(--muted); padding:40px 10px; }
+.preview-banner{ font-size:12.5px; color:var(--muted); background:var(--surface-2); border-radius:10px; padding:8px 12px; margin:10px 0 0; }
+:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+@media (min-width:700px){ .stats{ grid-template-columns:repeat(4,1fr); } }
+/* ---------- wide windows: sidebar + split view, like the Music app on iPad and Mac ---------- */
+.gallery{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:18px 16px; }
+.tile{ cursor:pointer; min-width:0; border-radius:8px; padding:6px; margin:-6px; }
+.tile .art{ width:100%; aspect-ratio:1; height:auto; border-radius:5px; box-shadow:0 4px 14px rgba(58,38,21,.16); }
+.tile .art .art-t{ font-size:13px; } .tile .art .art-a{ font-size:10px; }
+.tile .tt{ font-size:14px; font-weight:600; margin-top:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile .ta{ font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile.sel{ background:var(--brass-soft); }
+.cols{ display:block; }
+.lbl-wide{ display:none; }
+@media (min-width:980px){
+  :root{ --cover:min(28vw,46vh,340px); }
+  #app{ display:grid; grid-template-columns:232px 1fr; height:100%; }
+  .tabbar{ display:none; }
+  .side-nav{ display:flex; flex-direction:column; gap:2px; padding:22px 12px; background:var(--surface-2); border-right:1px solid var(--line); overflow-y:auto; }
+  .side-nav .brand{ font-size:22px; font-weight:800; padding:4px 12px 18px; } .side-nav .brand span{ color:var(--brass); }
+  .side-nav button{ display:flex; align-items:center; gap:12px; border:0; background:none; padding:9px 12px; border-radius:9px; font-size:15px; font-weight:500; cursor:pointer; text-align:left; color:var(--text); }
+  .side-nav button svg{ width:22px; height:22px; color:var(--brass); flex:none; }
+  .side-nav button.on{ background:var(--brass); color:#fff; } .side-nav button.on svg{ color:#fff; }
+  .side-nav .foot{ margin-top:auto; color:var(--muted); font-size:12.5px; padding:12px; }
+  .view{ padding:0 28px 40px; }
+  #v-records.active{ display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,32%); gap:28px; padding-right:0; overflow:hidden; }
+  .rec-main{ overflow-y:auto; min-width:0; padding-bottom:40px; }
+  .pane{ display:block; overflow-y:auto; background:var(--surface-2); border-left:1px solid var(--line); padding:20px 22px 40px; }
+  .pane .sheet-hero .art{ width:min(100%,280px); height:auto; aspect-ratio:1; }
+  .flow{ margin:0; padding-top:30px; }
+  .flow-caption{ min-height:0; }
+  .cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:0 18px; align-items:start; }
+  .cols>.span{ grid-column:1/-1; }
+  .large-title{ margin-top:22px; }
+  .row-sel{ background:var(--brass-soft); }
+  .lbl-wide{ display:inline; } .lbl-narrow{ display:none; }
+  .flow-caption [data-open]{ display:none; }
+}
+@media (min-width:1400px){ #v-records.active{ grid-template-columns:minmax(0,1fr) 440px; } }
+@media (prefers-reduced-motion:reduce){ .flow-card,.sheet,.scrim,.toast{ transition:none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="side-nav" aria-label="Sections">
+    <div class="brand">Vinyl <span>Collection</span></div>
+    <button data-tab="records" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>Records</button>
+  <button data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary</button>
+  <button data-tab="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 5h10M7 9h10M11 9c3 0 5 1.5 5 4s-2 4-5 4H8l7 4"/></svg>Value</button>
+  <button data-tab="plays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Listening</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button>
+    <div class="foot" id="side-foot"></div>
+  </nav>
+  <section class="view" id="v-records" aria-label="Records">
+   <div class="rec-main">
+    <div class="large-title">Records</div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Artist, album, song, catalog no." autocomplete="off" aria-label="Search records"></div>
+    <div class="chips" id="cat-chips" role="group" aria-label="Category"></div>
+    <div class="segmented" id="mode" role="tablist" aria-label="View"><button data-mode="flow" class="on">Cover Flow</button><button data-mode="list"><span class="lbl-narrow">List</span><span class="lbl-wide">Grid</span></button></div>
+    <div id="records-body"></div>
+   </div>
+   <aside class="pane" id="pane" aria-label="Selected record"></aside>
+  </section>
+  <section class="view" id="v-summary" aria-label="Summary"></section>
+  <section class="view" id="v-value" aria-label="Value"></section>
+  <section class="view" id="v-plays" aria-label="Listening"></section>
+  <section class="view" id="v-settings" aria-label="Settings"></section>
+</div>
+
+<div class="tabbar"><nav>
+  <button data-tab="records" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>Records</button>
+  <button data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary</button>
+  <button data-tab="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 5h10M7 9h10M11 9c3 0 5 1.5 5 4s-2 4-5 4H8l7 4"/></svg>Value</button>
+  <button data-tab="plays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Listening</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button>
+</nav></div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Record details">
+  <div class="grab" id="grab"><span></span></div>
+  <div class="sheet-top" id="sheet-top"><button id="sheet-done" type="button">Done</button></div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button id="toast-action" hidden></button></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('vinylPreview.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem('vinylPreview.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- data, tidied for display only (the file itself is not changed) ---------- */
+let RAW=[];
+function sideInfo(raw){
+  const s=String(raw||'').trim(); if(!s) return {disc:null,side:''};
+  const low=s.toLowerCase(), words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
+  const asNum=v=>words[v]||Number(v);
+  let disc=null, m=low.match(/\b(?:lp|record|disc|disk|vinyl|vol\.?)\s*[-#.]?\s*(\d+|one|two|three|four|five|six|seven|eight)\b/);
+  if(m) disc=asNum(m[1]);
+  let side=null, sm=low.match(/\bside\s*[-:.]?\s*([a-h]|\d+|one|two|three|four|five|six|seven|eight)\b/);
+  if(sm) side=sm[1];
+  else { const rest=low.replace(/\b(?:lp|record|disc|disk|vinyl)\s*[-#.]?\s*(\d+|one|two|three|four|five|six|seven|eight)/,' ').replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+         side=rest.length?rest[rest.length-1]:null; }
+  let letter='';
+  if(side){ if(/^[a-h]$/.test(side)) letter=side.toUpperCase(); else { const n=asNum(side); if(n>=1&&n<=8) letter='ABCDEFGH'[n-1]; } }
+  return {disc, side:letter||s};
+}
+function years(text){
+  const t=String(text||'').trim(); const all=(t.match(/\b(19|20)\d{2}\b/g)||[]).map(Number);
+  if(!all.length) return {original:null,pressing:null,raw:t};
+  const original=Math.min(...all), latest=Math.max(...all);
+  const reissue=/reissu|press|remaster|vinyl|this lp/i.test(t);
+  return {original, pressing: reissue && latest!==original ? latest : null, raw:t};
+}
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.]/g,''));return isFinite(n)&&String(v??'').trim()!==''?n:null};
+function sideTracks(tracks){ const info=tracks.map(t=>sideInfo(t.side)); const discs=new Set(info.map(i=>i.disc).filter(Boolean));
+  return tracks.map((t,i)=>({...t, sideLabel: info[i].side ? (discs.size>1&&info[i].disc ? `Disc ${info[i].disc} · Side ${info[i].side}` : `Side ${info[i].side}`) : ''})); }
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+let records=[],byId={},songIndex={};
+function prepare(){ records=RAW.map(r=>({...r, y:years(r.year), paid:num(r.pricePaid), ask:num(r.estimatedValue),
+  sideTracks:sideTracks(r.tracks||[])}))
+  .sort((a,b)=>(a.albumTitle||'').localeCompare(b.albumTitle||''));
+  byId=Object.fromEntries(records.map(r=>[r.id,r])); songIndex={};
+  records.forEach(r=>(r.tracks||[]).forEach(t=>{const k=(t.songTitle||'').trim().toLowerCase();if(!k)return;(songIndex[k]=songIndex[k]||new Set()).add(r.id)})); }
+
+/* ---------- settings & state ---------- */
+let fx=store.get('fx',95);
+let theme=store.get('theme','auto');
+let plays=store.get('plays',[]);           // [{id, recordId, at}]
+const state={tab:'records',mode:'flow',q:'',cat:'',own:'',playsFilter:'recent',randomId:null,flowIndex:0,selected:null};
+const wide=()=>matchMedia('(min-width:980px)').matches;
+function applyTheme(){ if(theme==='auto')document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',theme); }
+applyTheme();
+
+const inr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+const toINR=(n,cur)=>n==null?null:n*(cur==='USD'?fx:1);
+const valCur=r=>(r.currentValueCurrency||r.purchaseCurrency)==='USD'?'USD':'INR';
+const paidText=r=>r.paid==null?'—':(r.purchaseCurrency==='USD'?usd(r.paid)+' · '+inr(r.paid*fx):inr(r.paid));
+const yearText=r=>r.y.original?(r.y.pressing?`${r.y.original} · pressed ${r.y.pressing}`:String(r.y.original)):'';
+const playCount=id=>plays.filter(p=>p.recordId===id).length;
+const lastPlay=id=>plays.filter(p=>p.recordId===id).sort((a,b)=>b.at.localeCompare(a.at))[0];
+
+function art(r){ const photo=r.photoFilename?`<img class="photo" src="./Photos/${encodeURIComponent(r.photoFilename)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
+  return `<div class="art" style="--h:${hue(r.category+r.albumTitle)}" aria-hidden="true"><div class="art-t">${esc(r.albumTitle)}</div><div class="art-a">${esc(r.artist)}</div>${photo}</div>`; }
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(text,actionLabel,action){ $('#toast-text').textContent=text; const b=$('#toast-action');
+  if(actionLabel){b.hidden=false;b.textContent=actionLabel;b.onclick=()=>{action();hideToast()}}else b.hidden=true;
+  $('#toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,4000); }
+function hideToast(){ $('#toast').classList.remove('show'); }
+
+/* ---------- records tab ---------- */
+function filtered(){ const q=state.q.trim().toLowerCase();
+  return records.filter(r=>(!state.cat||r.category===state.cat)&&(!state.own||r.ownership===state.own)&&
+    (!q||[r.albumTitle,r.artist,r.label,r.catalogNumber,r.musicDirector,r.category,...(r.tracks||[]).map(t=>t.songTitle+' '+t.singers)].join(' ').toLowerCase().includes(q))); }
+function renderChips(){ const cats=[...new Set(records.map(r=>r.category).filter(Boolean))].sort((a,b)=>records.filter(r=>r.category===b).length-records.filter(r=>r.category===a).length);
+  const all=[['','All',''],...cats.map(c=>[c,c,'cat']),['New','New','own'],['Pre-Owned','Pre-owned','own']];
+  $('#cat-chips').innerHTML=all.map(([v,l,kind])=>{const on=kind==='own'?state.own===v:(kind==='cat'?state.cat===v:(!state.cat&&!state.own));
+    return `<button class="chip${on?' on':''}" data-kind="${kind}" data-v="${esc(v)}">${esc(l)}</button>`}).join(''); }
+function renderRecords(){ renderChips(); const list=filtered(); const body=$('#records-body');
+  if(!list.length){body.innerHTML='<div class="empty">No records match.</div>';return}
+  if(state.mode==='list'&&wide()){ if(!state.selected||!list.some(r=>r.id===state.selected))state.selected=list[0].id;
+    body.innerHTML=`<div class="gallery">${list.map(r=>`<div class="tile${r.id===state.selected?' sel':''}" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="tt">${esc(r.albumTitle)}</div><div class="ta">${esc(r.artist)}${r.y.original?' · '+r.y.original:''}</div></div>`).join('')}</div><div class="count-note">${list.length} records</div>`;
+    renderPane(); return; }
+  if(state.mode==='list'){ const groups={}; list.forEach(r=>{const k=/[a-z]/i.test((r.albumTitle||'?')[0])?r.albumTitle[0].toUpperCase():'#';(groups[k]=groups[k]||[]).push(r)});
+    body.innerHTML=Object.keys(groups).sort().map(k=>`<div class="section-head">${k}</div><div class="group">${groups[k].map(r=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}${yearText(r)?' · '+esc(yearText(r)):''}</div></div>${playCount(r.id)?`<span class="badge">${playCount(r.id)}×</span>`:''}<span class="chev">›</span></div>`).join('')}</div>`).join('')
+      +`<div class="count-note">${list.length} records</div>`; return; }
+  state.flowIndex=Math.min(state.flowIndex,list.length-1);
+  body.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r)}<div class="reflect">${art(r)}</div></div>`).join('')}<div class="flow-pad"></div></div>
+    <div class="flow-caption" id="flow-caption"></div><div class="count-note">${list.length} records · swipe to browse</div>`;
+  const flow=$('#flow'); const cards=[...flow.querySelectorAll('.flow-card')];
+  let raf=0; const update=()=>{raf=0;const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards[0]?cards[0].offsetWidth:220;
+    cards.forEach((c,i)=>{const center=c.offsetLeft+c.offsetWidth/2;const d=(center-mid)/cw;const cl=Math.max(-3,Math.min(3,d));
+      c.style.transform=`translateZ(${-Math.abs(cl)*90}px) rotateY(${cl*-48}deg) scale(${Math.max(.72,1-Math.abs(cl)*.12)})`;
+      c.style.zIndex=String(10-Math.round(Math.abs(cl)));c.style.opacity=Math.abs(cl)>2.6?'0':'1';if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
+    if(best!==state.flowIndex||!$('#flow-caption').innerHTML){state.flowIndex=best;caption(list[best]);if(wide()){state.selected=list[best].id;renderPane()}}};
+  flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
+  const target=cards[state.flowIndex]; flow.scrollLeft=target?target.offsetLeft+target.offsetWidth/2-flow.clientWidth/2:0; update();
+  cards.forEach((c,i)=>c.onclick=()=>{ if(i===state.flowIndex) openSheet(c.dataset.id); else c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }); }
+function caption(r){ if(!r)return; const n=playCount(r.id);
+  $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
+   <div class="flow-actions"><button class="btn small" data-open="${esc(r.id)}">Details</button><button class="btn small primary" data-play="${esc(r.id)}">Played today</button></div>`; }
+
+/* ---------- detail sheet ---------- */
+let sheetId=null;
+function openSheet(id){ if(wide()&&state.tab==='records'){ state.selected=id; renderPane(); document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('sel',t.dataset.open===id)); return; }
+  if(!byId[id])return; sheetId=id; $('#sheet-body').innerHTML=detailHtml(id);
+  $('#sheet-body').scrollTop=0; $('#scrim').classList.add('open'); $('#sheet').classList.add('open'); $('#sheet').style.transform=''; }
+function renderPane(){ const pane=$('#pane'); if(!pane||!wide())return; const id=state.selected||(filtered()[0]||{}).id; pane.innerHTML=id?detailHtml(id):''; pane.scrollTop=0; }
+function detailHtml(id){ const r=byId[id];
+  const sides={}; r.sideTracks.forEach(t=>{(sides[t.sideLabel||'']=sides[t.sideLabel||'']||[]).push(t)});
+  const trackHtml=Object.keys(sides).map(s=>`${s?`<div class="side-h">${esc(s.toUpperCase())}</div>`:''}${sides[s].map(t=>{
+     const others=[...(songIndex[(t.songTitle||'').trim().toLowerCase()]||[])].filter(x=>x!==r.id).map(x=>byId[x].albumTitle);
+     return `<div class="track"><span class="n">${esc(t.trackNumber)}</span><span class="t">${esc(t.songTitle)}<span class="s">${esc(t.singers||'')}</span>${others.length?`<span class="warn">Also on ${esc(others.slice(0,3).join(', '))}${others.length>3?' and more':''}</span>`:''}</span></div>`}).join('')}`).join('')||'<p class="note">No tracklist recorded.</p>';
+  const askINR=r.marketPriceStatus==='Listed'?toINR(r.ask,valCur(r)):null; const paidINR=toINR(r.paid,r.purchaseCurrency);
+  let cmp=''; if(askINR!=null&&paidINR){const d=askINR-paidINR,p=Math.round(Math.abs(d)/paidINR*100);cmp=p<1?'<div class="cmp">About what you paid</div>':`<div class="cmp ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${inr(Math.abs(d))} ${d>0?'above':'below'} what you paid (${p}%)</div>`}
+  const marketLine=r.marketPriceStatus==='Listed'&&r.ask!=null?(valCur(r)==='USD'?usd(r.ask)+' · '+inr(r.ask*fx):inr(r.ask)):(r.marketPriceStatus||'Not checked yet');
+  const lp=lastPlay(id);
+  return `<div class="sheet-hero">${art(r)}<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p>
+     <div class="tags">${[r.category,r.format,r.ownership,r.language].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div></div>
+   <div class="flow-actions" style="margin:6px 0 16px"><button class="btn primary" data-play="${esc(r.id)}">Played today</button></div>
+   <div class="card"><h3>Prices</h3><div class="price-pair"><div><small>You paid</small><b>${esc(paidText(r))}</b></div><div><small>${r.marketPriceStatus==='Listed'?'Asking online':'Market'}</small><b style="font-size:${r.marketPriceStatus==='Listed'?18:14}px">${esc(marketLine)}</b></div></div>${cmp}</div>
+   <div class="card"><h3>Details</h3><dl class="kv">
+     ${r.y.original?`<dt>Original release</dt><dd>${r.y.original}</dd>`:''}${r.y.pressing?`<dt>This pressing</dt><dd>${r.y.pressing}</dd>`:''}
+     ${r.musicDirector?`<dt>Music</dt><dd>${esc(r.musicDirector)}</dd>`:''}<dt>Label</dt><dd>${esc(r.label||'—')}</dd>
+     ${r.catalogNumber?`<dt>Catalog no.</dt><dd>${esc(r.catalogNumber)}</dd>`:''}<dt>Discs</dt><dd>${esc(r.discCount||1)}</dd>
+     <dt>Played</dt><dd>${playCount(id)?`${playCount(id)}× · last ${new Date(lp.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Not yet'}</dd></dl>
+     ${r.y.raw&&r.y.pressing?`<p class="note" style="margin:10px 0 0">From your notes: “${esc(r.y.raw)}”</p>`:''}</div>
+   <div class="card"><h3>Tracklist · ${(r.tracks||[]).length} songs</h3>${trackHtml}</div>
+   ${r.discogsLink?`<a class="link-btn" href="${esc(r.discogsLink)}" target="_blank" rel="noopener">Open on Discogs</a>`:''}`; }
+function closeSheet(){ $('#scrim').classList.remove('open'); const s=$('#sheet'); s.classList.remove('open'); s.style.transform=''; sheetId=null; }
+// drag the sheet down to close it
+(()=>{ const s=$('#sheet'); let y0=null,dy=0;
+  const start=e=>{y0=e.clientY;dy=0;s.style.transition='none'};
+  const move=e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);s.style.transform=`translateY(${dy}px)`};
+  const end=()=>{if(y0===null)return;s.style.transition='';y0=null; if(dy>120)closeSheet(); else s.style.transform=''};
+  ['#grab','#sheet-top'].forEach(sel=>$(sel).addEventListener('pointerdown',e=>{if(e.target.id==='sheet-done')return;start(e);e.target.setPointerCapture?.(e.pointerId)}));
+  window.addEventListener('pointermove',move); window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end); })();
+
+/* ---------- plays ---------- */
+function markPlayed(id){ const p={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),recordId:id,at:new Date().toISOString()}; plays.unshift(p); store.set('plays',plays);
+  toast(`Played: ${byId[id].albumTitle}`,'Undo',()=>{plays=plays.filter(x=>x.id!==p.id);store.set('plays',plays);refreshAll()}); refreshAll(); }
+function renderPlays(){ const played=new Set(plays.map(p=>p.recordId)); const f=state.playsFilter;
+  const seg=[['recent','Recent'],['top','Top'],['never','Unplayed'],['random','Pick one']].map(([k,l])=>`<button data-pf="${k}" class="${f===k?'on':''}">${l}</button>`).join('');
+  let body='';
+  const row=(r,sub)=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(sub)}</div></div><span class="chev">›</span></div>`;
+  if(f==='recent') body=plays.length?`<div class="group">${plays.slice(0,60).map(p=>byId[p.recordId]?row(byId[p.recordId],new Date(p.at).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'').join('')}</div>`:'<div class="empty">No plays yet. Tap “Played today” on any record.</div>';
+  if(f==='top'){const c={};plays.forEach(p=>c[p.recordId]=(c[p.recordId]||0)+1);const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+    body=top.length?`<div class="group">${top.map(([id,n])=>byId[id]?row(byId[id],`${n} ${n===1?'play':'plays'}`):'').join('')}</div>`:'<div class="empty">Nothing played yet.</div>';}
+  if(f==='never'){const n=records.filter(r=>!played.has(r.id));body=`<div class="group">${n.map(r=>row(r,r.artist)).join('')}</div>`;}
+  if(f==='random'){ if(!state.randomId||!byId[state.randomId]){const pool=records.filter(r=>!played.has(r.id));const src=pool.length?pool:records;state.randomId=src[Math.floor(Math.random()*src.length)].id}
+    const r=byId[state.randomId]; body=`<div class="card" style="text-align:center"><div class="sheet-hero">${art(r)}<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)} · ${esc(yearText(r))}</p></div>
+      <p class="note">${playCount(r.id)?`Played ${playCount(r.id)}×`:'Not played yet'} · picked from ${played.size<records.length?'records you have not played':'all records'}</p>
+      <div class="flow-actions"><button class="btn" id="pick-again">Pick another</button><button class="btn primary" data-play="${esc(r.id)}">Played it</button></div></div>`; }
+  $('#v-plays').innerHTML=`<div class="large-title">Listening</div><p class="subtitle">${plays.length} ${plays.length===1?'play':'plays'} · ${played.size} of ${records.length} records played</p>
+    <div class="segmented">${seg}</div>${body}<p class="preview-banner">Preview: test plays are saved on this device only, separately from your real listening log.</p>`; }
+
+/* ---------- summary ---------- */
+function bars(entries,max){ return entries.map(([k,n])=>`<div class="bar-row"><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
+function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+  const cats=count(r=>r.category), dec=count(r=>r.y.original?Math.floor(r.y.original/10)*10+'s':null).sort((a,b)=>a[0].localeCompare(b[0])),
+        md=count(r=>r.musicDirector).slice(0,6), lang=count(r=>r.language);
+  const tracks=records.reduce((s,r)=>s+(r.tracks||[]).length,0);
+  $('#v-summary').innerHTML=`<div class="large-title">Summary</div><p class="subtitle">Your collection at a glance</p>
+   <div class="stats"><div class="stat"><strong>${records.length}</strong><span>Records</span></div><div class="stat"><strong>${tracks.toLocaleString()}</strong><span>Songs</span></div>
+     <div class="stat"><strong>${records.filter(r=>r.ownership==='Pre-Owned').length}</strong><span>Pre-owned</span></div>
+     <div class="stat"><strong>${records.filter(r=>r.y.pressing).length}</strong><span>Reissues</span></div></div>
+   <div class="cols"><div class="card"><h3>By category</h3>${bars(cats,cats[0][1])}</div>
+   <div class="card"><h3>By decade of original release</h3>${bars(dec,Math.max(...dec.map(d=>d[1])))}</div>
+   <div class="card"><h3>Most-collected music directors</h3>${bars(md,md[0][1])}</div>
+   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1])}</div></div>`; }
+
+/* ---------- value ---------- */
+function renderValue(){ let invested=0,indicative=0,online=0,fallback=0,missing=0; const movers=[];
+  records.forEach(r=>{const p=toINR(r.paid,r.purchaseCurrency); const a=r.marketPriceStatus==='Listed'?toINR(r.ask,valCur(r)):null;
+    if(p!=null)invested+=p; if(a!=null){indicative+=a;online++; if(p)movers.push([r,a-p,(a-p)/p])} else if(p!=null){indicative+=p;fallback++} else missing++;});
+  const d=indicative-invested, pct=invested?d/invested*100:0;
+  const top=[...movers].sort((a,b)=>b[1]-a[1]).slice(0,5), low=[...movers].sort((a,b)=>a[1]-b[1]).slice(0,3);
+  const mrow=([r,diff,p])=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}</div></div><span class="${diff>=0?'cmp up':'cmp down'}" style="margin:0">${diff>=0?'+':'−'}${inr(Math.abs(diff))}</span></div>`;
+  $('#v-value').innerHTML=`<div class="large-title">Value</div><p class="subtitle">Based on online asking prices where available</p>
+   <div class="hero"><small>Indicative value</small><div class="big">${inr(indicative)}</div><div class="delta">${d>=0?'▲':'▼'} ${inr(Math.abs(d))} (${Math.abs(pct).toFixed(0)}%)</div>
+     <div class="split"><div><small>You paid</small><b>${inr(invested)}</b></div><div><small>Online quotes</small><b>${online} of ${records.length}</b></div></div></div>
+   <div class="cols"><div class="card"><h3>Biggest gains</h3><div class="group" style="margin:-4px -16px -16px">${top.map(mrow).join('')}</div></div>
+   <div class="card"><h3>Below what you paid</h3><div class="group" style="margin:-4px -16px -16px">${low.map(mrow).join('')}</div></div></div>
+   <p class="note">${fallback} records without an online quote count at the price you paid. Exchange rate: ₹${fx} per $1 (change it in Settings).</p>`; }
+
+/* ---------- settings ---------- */
+function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumber){(dupCat[r.catalogNumber]=dupCat[r.catalogNumber]||[]).push(r.albumTitle)}});
+  const dups=Object.entries(dupCat).filter(([,v])=>v.length>1);
+  const freeYears=RAW.filter(r=>r.year&&!/^\d{4}$/.test(String(r.year).trim())).length;
+  const sides=new Set(RAW.flatMap(r=>(r.tracks||[]).map(t=>t.side)).filter(Boolean));
+  const issues=[
+    ['ok',`Years tidied: ${freeYears} records with notes like “1994 (original); reissue pressed 2024” are shown as original year and pressing year.`],
+    ['ok',`Sides tidied: ${sides.size} different spellings (like “One”, “LP1 Side A”, “Record One - Side Two”) are shown as Side A / Side B, with disc numbers for box sets.`],
+    [dups.length?'warn':'ok',dups.length?`Same catalog number twice: ${dups.map(([c,v])=>`${esc(v[0])} (${esc(c)})`).join('; ')}. Two copies, or a duplicate entry?`:'No duplicate catalog numbers.'],
+    ['info',`Purchase date and condition are empty on all ${records.length} records, so they are hidden until you fill them in.`],
+    ['info',`${records.filter(r=>!r.discogsLink).length} records have no Discogs link; ${records.filter(r=>r.marketPriceStatus!=='Listed').length} have no online price yet.`]];
+  $('#v-settings').innerHTML=`<div class="large-title">Settings</div><p class="subtitle">Preview of the redesigned app</p>
+   <div class="cols"><div><div class="list-head">Appearance</div><div class="ios-list"><div class="ios-row"><div class="segmented" style="margin:0;flex:1" id="theme-seg">
+     ${[['auto','Automatic'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-theme-set="${k}" class="${theme===k?'on':''}">${l}</button>`).join('')}</div></div></div>
+   <div class="list-head">Currency</div><div class="ios-list"><div class="ios-row"><div class="l">Rupees per US dollar<small>Used to show USD prices in rupees</small></div><input id="fx" type="number" min="1" step="0.5" inputmode="decimal" value="${fx}" aria-label="Rupees per US dollar"></div></div>
+   </div><div><div class="list-head">Data health</div><div class="ios-list">${issues.map(([k,t])=>`<div class="ios-row"><div class="issue"><span class="dot ${k}"></span><div class="l">${t}</div></div></div>`).join('')}</div>
+   <div class="list-head">Listening history</div><div class="ios-list"><div class="ios-row"><div class="l">Sync with GitHub<small>Works as in your current app (private repo + restricted token). Off in this preview.</small></div></div></div>
+   </div></div><p class="note">This preview reads your live collection.json and Photos folder. Tidying is for display only; your files are not changed.</p>`; }
+
+/* ---------- navigation & events ---------- */
+function refreshAll(){ if(state.tab==='records'&&wide())renderPane(); if(state.tab==='records'){ if(state.mode==='flow'){const list=filtered();caption(list[state.flowIndex]);} else renderRecords(); }
+  if(state.tab==='plays')renderPlays(); if(state.tab==='value')renderValue(); if(sheetId){$('#sheet-body').innerHTML=detailHtml(sheetId)} }
+function showTab(t){ state.tab=t; document.querySelectorAll('.tabbar button,.side-nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); if(sheetId)closeSheet();
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+t));
+  ({records:renderRecords,summary:renderSummary,value:renderValue,plays:renderPlays,settings:renderSettings})[t](); }
+document.querySelectorAll('.tabbar,.side-nav').forEach(n=>n.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)}));
+
+let wasWide=wide(); addEventListener('resize',()=>{ if(wide()!==wasWide){wasWide=wide(); if(wasWide&&sheetId)closeSheet(); showTab(state.tab);} });
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'); if(o&&!e.target.closest('[data-play]')){openSheet(o.dataset.open);return}
+  const p=e.target.closest('[data-play]'); if(p){markPlayed(p.dataset.play);return}
+  const c=e.target.closest('#cat-chips .chip'); if(c){const k=c.dataset.kind,v=c.dataset.v; if(!k){state.cat='';state.own=''} else if(k==='cat')state.cat=state.cat===v?'':v; else state.own=state.own===v?'':v; state.flowIndex=0; renderRecords();return}
+  const m=e.target.closest('#mode [data-mode]'); if(m){state.mode=m.dataset.mode;document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b===m));renderRecords();return}
+  const pf=e.target.closest('[data-pf]'); if(pf){state.playsFilter=pf.dataset.pf;if(pf.dataset.pf==='random')state.randomId=null;renderPlays();return}
+  if(e.target.closest('#pick-again')){state.randomId=null;renderPlays();return}
+  const th=e.target.closest('[data-theme-set]'); if(th){theme=th.dataset.themeSet;store.set('theme',theme);applyTheme();renderSettings();return}
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet(); const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
+document.addEventListener('change',e=>{ if(e.target.id==='fx'){const v=Number(e.target.value); if(v>0){fx=v;store.set('fx',fx);toast('Exchange rate saved')}else e.target.value=fx} });
+$('#q').addEventListener('input',e=>{state.q=e.target.value;state.flowIndex=0;renderRecords()});
+$('#scrim').onclick=closeSheet; $('#sheet-done').onclick=closeSheet;
+(async function boot(){
+  $('#records-body').innerHTML='<div class="empty">Loading your collection…</div>';
+  try{ const res=await fetch('./collection.json',{cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status); RAW=await res.json(); }
+  catch(e){ try{ RAW=JSON.parse(localStorage.getItem('vinyl-cache')||'[]') }catch(_){ RAW=[] } }
+  if(!RAW.length){ $('#records-body').innerHTML='<div class="empty">Could not load collection.json. Put preview.html in the same folder as your app.</div>'; return; }
+  prepare(); $('#side-foot').textContent=`${records.length} records · preview`; showTab('records');
+})();
+</script>
+</body>
+</html>
