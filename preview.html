@@ -32,7 +32,7 @@ button{ font:inherit; color:inherit; }
 #app{ height:100%; display:flex; flex-direction:column; }
 .side-nav{ display:none; }
 .pane{ display:none; }
-:root{ --cover:min(72vw,40vh,320px); }
+:root{ --cover:min(60vw,36vh,290px); }
 .view{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
 .view.active{ display:block; }
 .large-title{ font-size:34px; font-weight:700; letter-spacing:.2px; margin:14px 0 4px; }
@@ -77,13 +77,18 @@ button{ font:inherit; color:inherit; }
 /* cover flow */
 .flow{ display:flex; gap:0; overflow-x:auto; scroll-snap-type:x mandatory; perspective:900px; padding:24px 0 8px; margin:0 -16px; scrollbar-width:none; }
 .flow::-webkit-scrollbar{ display:none; }
-.flow-pad{ flex:none; width:calc(50% - var(--cover) / 2); }
-.flow-card{ flex:none; width:var(--cover); scroll-snap-align:center; transition:transform .12s ease-out,opacity .12s; transform-style:preserve-3d; cursor:pointer; }
-.flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:var(--shadow); } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
+.flow-pad{ flex:none; width:calc(50% - var(--cover) / 2 + var(--cover) * 0.12); }
+.flow-card{ flex:none; width:var(--cover); scroll-snap-align:center; transition:transform .08s linear,opacity .08s linear; cursor:pointer; }
+.flow-card.off{ visibility:hidden; transform:none !important; }
+.flow-card{ margin:0 calc(var(--cover) * -0.12); }
+.flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:0 8px 18px rgba(58,38,21,.28); } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
+.flow-card .art{ -webkit-box-reflect:below 2px linear-gradient(transparent 72%,rgba(255,255,255,.28)); }
+.flow-card{ padding-bottom:calc(var(--cover) / 5); }
 .flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.25; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
 .flow-card .reflect .art{ box-shadow:none; }
 .flow-caption{ text-align:center; padding:4px 10px 0; min-height:112px; }
-.flow-caption h2{ font-size:20px; margin:0 0 2px; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
+.flow-caption h2{ font-size:20px; margin:0 0 2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
+.flow-caption .one-line{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .flow-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
 .btn{ border:0; border-radius:10px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; background:var(--raised); color:var(--text); }
 .btn.primary{ background:var(--brass); color:#fff; }
@@ -310,7 +315,7 @@ const yearText=r=>r.y.original?(r.y.pressing?`${r.y.original} · pressed ${r.y.p
 const playCount=id=>plays.filter(p=>p.recordId===id).length;
 const lastPlay=id=>plays.filter(p=>p.recordId===id).sort((a,b)=>b.at.localeCompare(a.at))[0];
 
-function art(r){ const photo=r.photoFilename?`<img class="photo" src="./Photos/${encodeURIComponent(r.photoFilename)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
+function art(r,flowCard){ const url=r.photoFilename?`./Photos/${encodeURIComponent(r.photoFilename)}`:''; const photo=url?(flowCard?`<img class="photo" data-src="${url}" alt="" decoding="async" onerror="this.remove()">`:`<img class="photo" src="${url}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`):'';
   return `<div class="art" style="--h:${hue(r.category+r.albumTitle)}" aria-hidden="true"><div class="art-t">${esc(r.albumTitle)}</div><div class="art-a">${esc(r.artist)}</div>${photo}</div>`; }
 
 /* ---------- toast ---------- */
@@ -351,20 +356,25 @@ let flowList=[];
 function buildFlow(list){ const box=$('#flow-box'); flowList=list;
   if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
   state.flowIndex=Math.min(state.flowIndex,list.length-1);
-  box.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r)}<div class="reflect">${art(r)}</div></div>`).join('')}<div class="flow-pad"></div></div>
+  box.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r,true)}</div>`).join('')}<div class="flow-pad"></div></div>
     <div class="flow-caption" id="flow-caption"></div><div class="count-note">Swipe to browse</div>`;
   const flow=$('#flow'); const cards=[...flow.querySelectorAll('.flow-card')];
-  let raf=0; const update=()=>{raf=0; if(box.hidden||!flow.isConnected)return; const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards[0]?cards[0].offsetWidth:220;
+  const photos=cards.map(c=>c.querySelector('img.photo'));
+  let raf=0; const update=()=>{raf=0; if(box.hidden||!flow.isConnected)return; const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards.length>1?(cards[1].offsetLeft-cards[0].offsetLeft):(cards[0]?cards[0].offsetWidth:220);
     cards.forEach((c,i)=>{const center=c.offsetLeft+c.offsetWidth/2;const d=(center-mid)/cw;const cl=Math.max(-3,Math.min(3,d));
-      c.style.transform=`translateZ(${-Math.abs(cl)*90}px) rotateY(${cl*-48}deg) scale(${Math.max(.72,1-Math.abs(cl)*.12)})`;
-      c.style.zIndex=String(10-Math.round(Math.abs(cl)));c.style.opacity=Math.abs(cl)>2.6?'0':'1';if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
+      const off=Math.abs(d)>3.2; c.classList.toggle('off',off);
+      if(!off){ c.style.transform=`scale(${Math.max(.62,1-Math.abs(cl)*.16)}) rotateY(${cl*-48}deg)`; c.style.zIndex=String(10-Math.round(Math.abs(cl))); c.style.opacity=Math.abs(cl)>2.6?'0':'1'; }
+      if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
+    photos.forEach((img,i)=>{ if(!img)return; const far=Math.abs(i-best);
+      if(far<=6){ if(!img.getAttribute('src'))img.src=img.dataset.src; } else if(far>9&&img.getAttribute('src')){ img.removeAttribute('src'); } });
     const cap=$('#flow-caption'); if(cap&&(best!==state.flowIndex||!cap.innerHTML)){state.flowIndex=best;caption(list[best]);if(wide()){state.selected=list[best].id;renderPane()}}};
   flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
   const place=()=>{const t=cards[state.flowIndex];flow.scrollLeft=t?t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2:0;update()};
   box._place=place; if(box.hidden) box.dataset.pending='1'; else place();
-  cards.forEach((c,i)=>c.onclick=()=>{ if(i===state.flowIndex) openSheet(c.dataset.id); else c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }); }
+  cards.forEach((c,i)=>c.onclick=()=>{ if(i!==state.flowIndex) c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); openSheet(c.dataset.id); }); }
+function shortArtist(a){ const parts=String(a||'').split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean); return parts.length>1?parts[0]+' & others':String(a||''); }
 function caption(r){ if(!r||!$('#flow-caption'))return; const n=playCount(r.id);
-  $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
+  $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p class="one-line">${esc(shortArtist(r.artist))}</p><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
    <div class="flow-actions"><button class="btn small" data-open="${esc(r.id)}">Details</button><button class="btn small primary" data-play="${esc(r.id)}">Played today</button></div>`; }
 
 /* ---------- detail sheet ---------- */
