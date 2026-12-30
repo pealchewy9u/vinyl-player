@@ -11,17 +11,17 @@
 :root{
   --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBEFDB; --raised:#F5E6C8; --line:#EBDDC3;
   --brass:#C9692A; --brass-soft:#F6DFC8; --maroon:#B3261E; --text:#2E1F12; --muted:#7A6449;
-  --good:#2E7D4F; --bad:#B3261E; --shadow:0 10px 30px rgba(58,38,21,.18); --bar:rgba(255,248,236,.86); --cover-shadow:rgba(58,38,21,.38);
+  --good:#2E7D4F; --bad:#B3261E; --shadow:0 10px 30px rgba(58,38,21,.18); --bar:rgba(255,248,236,.86); --cover-depth:0 12px 24px rgba(58,38,21,.36),0 3px 8px rgba(58,38,21,.22);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
   --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
   --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
-  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-shadow:rgba(0,0,0,.75); color-scheme:dark; } }
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-depth:0 0 0 1px rgba(255,236,214,.10),0 14px 30px rgba(0,0,0,.9),0 0 46px rgba(255,214,170,.10); color-scheme:dark; } }
 :root[data-theme="dark"]{
   --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
   --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
-  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-shadow:rgba(0,0,0,.75); color-scheme:dark; }
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-depth:0 0 0 1px rgba(255,236,214,.10),0 14px 30px rgba(0,0,0,.9),0 0 46px rgba(255,214,170,.10); color-scheme:dark; }
 :root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
 html{ scroll-padding-top:env(safe-area-inset-top,0px); }
 body::before{ content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg); }
@@ -83,7 +83,7 @@ button{ font:inherit; color:inherit; }
 .flow-card{ margin:0 calc(var(--cover) * -0.12); }
 .flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; }
 .flow-card{ position:relative; }
-.flow-card::before{ content:""; position:absolute; left:0; top:0; width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:0 10px 22px var(--cover-shadow); pointer-events:none; } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
+.flow-card::before{ content:""; position:absolute; left:0; top:0; width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:var(--cover-depth); pointer-events:none; } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
 .flow-card .art{ -webkit-box-reflect:below 2px linear-gradient(transparent 72%,rgba(255,255,255,.28)); }
 .flow-card{ padding-bottom:calc(var(--cover) / 5); }
 .flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.25; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
@@ -367,19 +367,24 @@ function buildFlow(list){ const box=$('#flow-box'); flowList=list;
     <div class="flow-caption" id="flow-caption"></div><div class="count-note">Swipe to browse</div>`;
   const flow=$('#flow'); const cards=[...flow.querySelectorAll('.flow-card')];
   const photos=cards.map(c=>c.querySelector('img.photo'));
+  let heading=null;   // a cover the user tapped: stays the current record while it slides to the centre
   let raf=0; const update=()=>{raf=0; if(box.hidden||!flow.isConnected)return; const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards.length>1?(cards[1].offsetLeft-cards[0].offsetLeft):(cards[0]?cards[0].offsetWidth:220);
     cards.forEach((c,i)=>{const center=c.offsetLeft+c.offsetWidth/2;const d=(center-mid)/cw;const cl=Math.max(-3,Math.min(3,d));
       const off=Math.abs(d)>3.2; c.classList.toggle('off',off);
       if(!off){ c.style.transform=`scale(${Math.max(.62,1-Math.abs(cl)*.16)}) rotateY(${cl*-48}deg)`; c.style.zIndex=String(10-Math.round(Math.abs(cl))); c.style.opacity=Math.abs(cl)>2.6?'0':'1'; }
       if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
+    if(heading!==null){ const t=cards[heading]; const dist=Math.abs(t.offsetLeft+t.offsetWidth/2-mid); if(dist<2) heading=null; else best=heading; }
     photos.forEach((img,i)=>{ if(!img)return; const far=Math.abs(i-best);
       if(far<=6){ if(!img.getAttribute('src'))img.src=img.dataset.src; } else if(far>9&&img.getAttribute('src')){ img.removeAttribute('src'); } });
-    const cap=$('#flow-caption'); if(cap&&(best!==state.flowIndex||!cap.innerHTML)){state.flowIndex=best;caption(list[best]);if(wide()){state.selected=list[best].id;renderPane()}}};
+    const cap=$('#flow-caption'); if(cap&&(best!==state.flowIndex||!cap.innerHTML)){state.flowIndex=best;caption(list[best]);}};
   flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
+  ['touchstart','wheel','pointerdown'].forEach(ev=>flow.addEventListener(ev,e=>{ if(!e.target.closest('.flow-card'))heading=null; },{passive:true}));
+  flow.addEventListener('touchmove',()=>{heading=null},{passive:true});
   const place=()=>{const t=cards[state.flowIndex];flow.scrollLeft=t?t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2:0;update()};
   box._place=place; if(box.hidden) box.dataset.pending='1'; else place();
   if(window.ResizeObserver){ new ResizeObserver(()=>{ if(!box.hidden&&flow.isConnected)place(); }).observe(flow); }
-  cards.forEach((c,i)=>c.onclick=()=>{ if(i!==state.flowIndex) c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); openSheet(c.dataset.id); }); }
+  const centreOn=(i,smooth)=>{ const t=cards[i]; if(!t)return; const left=t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2; if(smooth) flow.scrollTo({left,behavior:'smooth'}); else flow.scrollLeft=left; };
+  cards.forEach((c,i)=>c.onclick=()=>{ if(i!==state.flowIndex){ heading=i; state.flowIndex=i; caption(list[i]); centreOn(i,true); } openSheet(c.dataset.id); }); }
 function shortArtist(a){ const parts=String(a||'').split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean); return parts.length>1?parts[0]+' & others':String(a||''); }
 function caption(r){ if(!r||!$('#flow-caption'))return; const n=playCount(r.id);
   $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
