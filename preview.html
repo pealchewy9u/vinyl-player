@@ -44,7 +44,8 @@ button{ font:inherit; color:inherit; }
 .search input::placeholder{ color:var(--muted); }
 .filters{ display:flex; gap:8px; margin:0 0 6px; }
 .filters select{ flex:1; min-width:0; appearance:none; -webkit-appearance:none; font:inherit; font-size:15px; color:var(--text); background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; border:1px solid var(--line); border-radius:10px; padding:9px 30px 9px 12px; }
-#rec-count{ margin:2px 0 10px; font-size:14px; }
+.title-row{ display:flex; align-items:baseline; gap:12px; }
+#rec-count{ color:var(--muted); font-size:15px; white-space:nowrap; }
 .chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 -16px 10px; padding-left:16px; padding-right:16px; scrollbar-width:none; }
 .chips::-webkit-scrollbar{ display:none; }
 .chip{ flex:none; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:6px 13px; font-size:14px; cursor:pointer; white-space:nowrap; }
@@ -118,8 +119,9 @@ button{ font:inherit; color:inherit; }
 .detail-head{ display:flex; gap:16px; align-items:flex-start; margin:4px 0 14px; }
 .detail-head .art{ width:128px; height:128px; border-radius:6px; box-shadow:var(--shadow); } .detail-head .art .art-t{ font-size:12px; } .detail-head .art .art-a{ font-size:9px; }
 .detail-head .dh-text{ min-width:0; flex:1; } .detail-head h2{ font-size:21px; margin:2px 0 2px; line-height:1.2; } .detail-head p{ margin:0 0 6px; color:var(--muted); }
-.detail-head .tags{ justify-content:flex-start; margin:6px 0 10px; } .detail-head .btn{ padding:8px 14px; font-size:14px; }
+.detail-head .meta-line{ font-size:13px; color:var(--muted); margin:0 0 10px; } .detail-head .btn{ padding:8px 14px; font-size:14px; }
 .facts{ display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin:0; }
+.facts + .cmp{ margin-top:8px; }
 .facts div{ min-width:0; } .facts dt{ color:var(--muted); font-size:12.5px; } .facts dd{ margin:1px 0 0; font-size:15px; overflow-wrap:anywhere; }
 .sheet-hero .art{ width:240px; height:240px; border-radius:6px; box-shadow:var(--shadow); margin:6px 0 16px; } .sheet-hero .art .art-t{ font-size:22px; } .sheet-hero .art .art-a{ font-size:12px; }
 .sheet-hero h2{ font-size:24px; margin:0; } .sheet-hero p{ margin:4px 0 0; color:var(--muted); }
@@ -132,8 +134,10 @@ button{ font:inherit; color:inherit; }
 .side-h{ font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 6px; letter-spacing:.3px; }
 .track{ display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:15px; }
 .track:first-of-type{ border-top:0; }
-.track .n{ color:var(--muted); width:20px; flex:none; text-align:right; } .track .t{ flex:1; }
-.track .s{ display:block; color:var(--muted); font-size:13px; } .track .warn{ display:block; color:var(--brass); font-size:12.5px; margin-top:2px; }
+.track .n{ color:var(--muted); width:20px; flex:none; text-align:right; } .track .t{ flex:1; min-width:0; }
+.track .line{ display:flex; align-items:baseline; gap:10px; min-width:0; }
+.track .tn{ flex:0 1 auto; min-width:0; } .track .s{ flex:1 1 0; min-width:60px; color:var(--muted); font-size:13px; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.track .warn{ display:block; color:var(--brass); font-size:12.5px; margin-top:2px; }
 .link-btn{ display:block; text-align:center; text-decoration:none; color:var(--brass); font-weight:600; padding:12px; background:var(--surface); border-radius:12px; margin-top:4px; }
 /* tab bar */
 .tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--bar); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
@@ -168,33 +172,39 @@ button{ font:inherit; color:inherit; }
 .tile.sel{ background:var(--brass-soft); }
 .cols{ display:block; }
 .lbl-wide{ display:none; }
+@media (min-width:700px) and (max-width:979px){ :root{ --cover:min(56vw,42vh,440px); } .flow-caption h2{ font-size:22px; } }
 @media (min-width:980px){
+  :root{ --cover:min(26vw,42vh,330px); }
+  .view{ padding:0 24px calc(90px + env(safe-area-inset-bottom,0px)); }
+  #v-records.active{ display:grid; grid-template-columns:minmax(0,1fr) minmax(340px,34%); gap:24px; padding-right:0; overflow:hidden; }
+  .rec-main{ overflow-y:auto; min-width:0; padding-bottom:calc(90px + env(safe-area-inset-bottom,0px)); }
+  .pane{ display:block; overflow-y:auto; background:var(--surface-2); border-left:1px solid var(--line); padding:18px 20px calc(90px + env(safe-area-inset-bottom,0px)); }
+  .pane .detail-head .art{ width:140px; height:140px; }
+  .rec-tools{ display:grid; grid-template-columns:minmax(180px,1.5fr) minmax(130px,1fr) minmax(130px,1fr) auto; gap:8px; align-items:center; margin:4px 0 6px; }
+  .rec-tools .search,.rec-tools .filters,.rec-tools .segmented{ margin:0; } .rec-tools .filters{ display:contents; }
+  .rec-tools .segmented button{ padding:7px 14px; white-space:nowrap; }
+  .rec-tools .filters select{ font-size:14px; padding-right:28px; text-overflow:ellipsis; }
+  .large-title{ font-size:30px; margin-top:16px; }
+  .flow{ margin:0; padding-top:24px; } .flow-caption{ min-height:0; }
+  .cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:0 18px; align-items:start; }
+  .lbl-wide{ display:inline; } .lbl-narrow{ display:none; }
+  .flow-caption [data-open]{ display:none; }
+  .sheet{ left:auto; right:0; top:0; bottom:0; width:min(460px,92vw); max-width:none; margin:0; height:100%; border-radius:0; transform:translateX(105%); box-shadow:-10px 0 40px rgba(0,0,0,.22); }
+  .sheet.open{ transform:none; } .sheet .grab{ display:none; } .sheet-top{ padding-top:calc(12px + env(safe-area-inset-top,0px)); }
+}
+@media (min-width:1366px){
   :root{ --cover:min(28vw,46vh,340px); }
-  #app{ display:grid; grid-template-columns:232px 1fr; height:100%; }
+  #app{ display:grid; grid-template-columns:220px 1fr; height:100%; }
   .tabbar{ display:none; }
+  .view{ padding:0 28px 40px; } .rec-main{ padding-bottom:40px; } .pane{ padding-bottom:40px; }
   .side-nav{ display:flex; flex-direction:column; gap:2px; padding:22px 12px; background:var(--surface-2); border-right:1px solid var(--line); overflow-y:auto; }
-  .side-nav .brand{ font-size:22px; font-weight:800; padding:4px 12px 18px; } .side-nav .brand span{ color:var(--brass); }
+  .side-nav .brand{ font-size:21px; font-weight:800; padding:4px 12px 18px; } .side-nav .brand span{ color:var(--brass); }
   .side-nav button{ display:flex; align-items:center; gap:12px; border:0; background:none; padding:9px 12px; border-radius:9px; font-size:15px; font-weight:500; cursor:pointer; text-align:left; color:var(--text); }
   .side-nav button svg{ width:22px; height:22px; color:var(--brass); flex:none; }
   .side-nav button.on{ background:var(--brass); color:#fff; } .side-nav button.on svg{ color:#fff; }
   .side-nav .foot{ margin-top:auto; color:var(--muted); font-size:12.5px; padding:12px; }
-  .view{ padding:0 28px 40px; }
-  #v-records.active{ display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,32%); gap:28px; padding-right:0; overflow:hidden; }
-  .rec-main{ overflow-y:auto; min-width:0; padding-bottom:40px; }
-  .pane{ display:block; overflow-y:auto; background:var(--surface-2); border-left:1px solid var(--line); padding:20px 22px 40px; }
-  .pane .detail-head .art{ width:150px; height:150px; }
-  .flow{ margin:0; padding-top:30px; }
-  .flow-caption{ min-height:0; }
-  .cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:0 18px; align-items:start; }
-  .cols>.span{ grid-column:1/-1; }
-  .large-title{ margin-top:22px; }
-  .row-sel{ background:var(--brass-soft); }
-  .lbl-wide{ display:inline; } .lbl-narrow{ display:none; }
-  .sheet{ left:auto; right:0; top:0; bottom:0; width:min(460px,92vw); max-width:none; margin:0; height:100%; border-radius:0; transform:translateX(105%); box-shadow:-10px 0 40px rgba(0,0,0,.22); }
-  .sheet.open{ transform:none; } .sheet .grab{ display:none; } .sheet-top{ padding-top:12px; }
-  .flow-caption [data-open]{ display:none; }
 }
-@media (min-width:1400px){ #v-records.active{ grid-template-columns:minmax(0,1fr) 440px; } }
+@media (min-width:1500px){ #v-records.active{ grid-template-columns:minmax(0,1fr) 440px; } }
 @media (prefers-reduced-motion:reduce){ .flow-card,.sheet,.scrim,.toast{ transition:none; } }
 </style>
 </head>
@@ -211,12 +221,13 @@ button{ font:inherit; color:inherit; }
   </nav>
   <section class="view" id="v-records" aria-label="Records">
    <div class="rec-main">
-    <div class="large-title">Records</div>
+    <div class="title-row"><div class="large-title">Records</div><span id="rec-count"></span></div>
+    <div class="rec-tools">
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Artist, album, song, catalog no." autocomplete="off" aria-label="Search records"></div>
     <div class="filters"><select id="f-cat" aria-label="Category"></select><select id="f-own" aria-label="New or pre-owned"><option value="">New &amp; Pre-owned</option><option value="New">New</option><option value="Pre-Owned">Pre-owned</option></select></div>
-    <p class="subtitle" id="rec-count"></p>
     <div class="segmented" id="mode" role="tablist" aria-label="View"><button data-mode="flow" class="on">Cover Flow</button><button data-mode="list"><span class="lbl-narrow">List</span><span class="lbl-wide">Grid</span></button></div>
+    </div>
     <div id="records-body"><div id="flow-box"></div><div id="list-box" hidden></div></div>
    </div>
    <aside class="pane" id="pane" aria-label="Selected record"></aside>
@@ -369,17 +380,16 @@ function detailHtml(id){ const r=byId[id];
   const sides={}; r.sideTracks.forEach(t=>{(sides[t.sideLabel||'']=sides[t.sideLabel||'']||[]).push(t)});
   const trackHtml=Object.keys(sides).map(s=>`${s?`<div class="side-h">${esc(s.toUpperCase())}</div>`:''}${sides[s].map(t=>{
      const others=[...(songIndex[(t.songTitle||'').trim().toLowerCase()]||[])].filter(x=>x!==r.id).map(x=>byId[x].albumTitle);
-     return `<div class="track"><span class="n">${esc(t.trackNumber)}</span><span class="t">${esc(t.songTitle)}<span class="s">${esc(t.singers||'')}</span>${others.length?`<span class="warn">Also on ${esc(others.slice(0,3).join(', '))}${others.length>3?' and more':''}</span>`:''}</span></div>`}).join('')}`).join('')||'<p class="note">No tracklist recorded.</p>';
+     return `<div class="track"><span class="n">${esc(t.trackNumber)}</span><span class="t"><span class="line"><span class="tn">${esc(t.songTitle)}</span><span class="s" title="${esc(t.singers||'')}">${esc(t.singers||'')}</span></span>${others.length?`<span class="warn">Also on ${esc(others.slice(0,3).join(', '))}${others.length>3?' and more':''}</span>`:''}</span></div>`}).join('')}`).join('')||'<p class="note">No tracklist recorded.</p>';
   const askINR=r.marketPriceStatus==='Listed'?toINR(r.ask,valCur(r)):null; const paidINR=toINR(r.paid,r.purchaseCurrency);
   let cmp=''; if(askINR!=null&&paidINR){const d=askINR-paidINR,p=Math.round(Math.abs(d)/paidINR*100);cmp=p<1?'<div class="cmp">About what you paid</div>':`<div class="cmp ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${inr(Math.abs(d))} ${d>0?'above':'below'} what you paid (${p}%)</div>`}
   const marketLine=r.marketPriceStatus==='Listed'&&r.ask!=null?(valCur(r)==='USD'?usd(r.ask)+' · '+inr(r.ask*fx):inr(r.ask)):(r.marketPriceStatus||'Not checked yet');
   const lp=lastPlay(id);
   const fact=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
   return `<div class="detail-head">${art(r)}<div class="dh-text"><h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p>
-     <div class="tags">${[r.category,r.format,r.ownership,r.language].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+     <p class="meta-line">${esc([...new Set([r.category,r.format,r.ownership,r.language].filter(Boolean))].join(' · '))}</p>
      <button class="btn primary" data-play="${esc(r.id)}">Played today</button></div></div>
-   <div class="card"><h3>Prices</h3><div class="price-pair"><div><small>You paid</small><b>${esc(paidText(r))}</b></div><div><small>${r.marketPriceStatus==='Listed'?'Asking online':'Market'}</small><b style="font-size:${r.marketPriceStatus==='Listed'?18:14}px">${esc(marketLine)}</b></div></div>${cmp}</div>
-   <div class="card"><h3>Details</h3><dl class="facts">
+   <div class="card"><dl class="facts">${fact('You paid',paidText(r))}${fact(r.marketPriceStatus==='Listed'?'Asking online':'Market',marketLine)}</dl>${cmp}<dl class="facts" style="margin-top:14px">
      ${fact('Original release',r.y.original)}${fact('This pressing',r.y.pressing)}${fact('Music',r.musicDirector)}${fact('Label',r.label||'—')}
      ${fact('Catalog no.',r.catalogNumber)}${fact('Discs',String(r.discCount||1))}
      ${fact('Played',playCount(id)?`${playCount(id)}× · last ${new Date(lp.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Not yet')}</dl>
@@ -481,6 +491,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet(); const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
 document.addEventListener('change',e=>{ if(e.target.id==='fx'){const v=Number(e.target.value); if(v>0){fx=v;store.set('fx',fx);toast('Exchange rate saved')}else e.target.value=fx} });
 $('#q').addEventListener('input',e=>{state.q=e.target.value;state.flowIndex=0;renderRecords()});
+const setPlaceholder=()=>{ $('#q').placeholder=wide()?'Search records':'Artist, album, song, catalog no.'; const o=$('#f-own').options[0]; if(o)o.textContent=wide()?'New & used':'New & Pre-owned'; };
+setPlaceholder(); addEventListener('resize',setPlaceholder);
 $('#f-cat').addEventListener('change',e=>{state.cat=e.target.value;state.flowIndex=0;renderRecords()});
 $('#f-own').addEventListener('change',e=>{state.own=e.target.value;state.flowIndex=0;renderRecords()});
 $('#scrim').onclick=closeSheet; $('#sheet-done').onclick=closeSheet;
