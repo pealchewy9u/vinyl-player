@@ -36,7 +36,7 @@ button{ font:inherit; color:inherit; }
 .side-nav{ display:none; }
 .pane{ display:none; }
 :root{ --cover:min(60vw,36vh,290px); }
-.view{ flex:1; overflow-y:auto; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
+.view{ flex:1; overflow-y:auto; overscroll-behavior:none; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
 .view.active{ display:block; }
 .view-head{ position:sticky; top:0; z-index:6; background:var(--bg); margin:0 -16px; padding:0 16px 6px; }
 #v-records.flow-mode{ overflow:hidden; }          /* Cover Flow: nothing to scroll */
@@ -52,6 +52,40 @@ button{ font:inherit; color:inherit; }
 .filters select{ flex:1; min-width:0; appearance:none; -webkit-appearance:none; font:inherit; font-size:15px; color:var(--text); background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; border:1px solid var(--line); border-radius:10px; padding:9px 30px 9px 12px; }
 .title-row{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
 .sync-hint{ border:1px solid var(--brass-soft); }
+:root{ --c1:#C9692A; --c2:#8E3B12; --c3:#D9A35B; --c4:#2F7D78; --c5:#7A4A7A; --c6:#5E8C4A; --c7:#B3261E; --c8:#5B6B7A; --c9:#A07D2C; --c10:#C98A7A; }
+:root[data-theme="dark"]{ --c1:#F0954D; --c2:#C8683A; --c3:#E8BF7A; --c4:#5FB3AD; --c5:#B48AB4; --c6:#8DBB76; --c7:#F07167; --c8:#8FA0B2; --c9:#D4B05A; --c10:#E3A898; }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --c1:#F0954D; --c2:#C8683A; --c3:#E8BF7A; --c4:#5FB3AD; --c5:#B48AB4; --c6:#8DBB76; --c7:#F07167; --c8:#8FA0B2; --c9:#D4B05A; --c10:#E3A898; } }
+.sm-hero{ background:linear-gradient(140deg,var(--brass),#8E3B12); color:#fff; border-radius:20px; padding:18px 20px 16px; margin:4px 0 16px; }
+.sm-hero-main{ display:flex; gap:28px; align-items:flex-end; }
+.sm-hero-main b{ display:block; font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1; }
+.sm-hero-main span{ font-size:14px; opacity:.85; }
+.sm-hero-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:16px; padding-top:12px; border-top:1px solid rgba(255,255,255,.25); }
+.sm-hero-row b{ display:block; font-size:20px; font-weight:700; } .sm-hero-row span{ font-size:12.5px; opacity:.85; }
+.sm-card h3{ margin-bottom:14px; }
+.sm-grid{ display:grid; grid-template-columns:1fr; gap:0 18px; align-items:start; }
+@media (min-width:760px){ .sm-grid{ grid-template-columns:1fr 1fr; } }
+.sm-split{ display:flex; height:16px; border-radius:8px; overflow:hidden; gap:2px; background:var(--raised); }
+.sm-split span{ min-width:3px; }
+.sm-legend{ margin-top:12px; display:grid; gap:2px; }
+.sm-leg{ display:grid; grid-template-columns:12px 1fr auto 42px; gap:10px; align-items:center; padding:8px 6px; margin:0 -6px; border-radius:8px; cursor:pointer; font-size:15px; }
+.sm-leg:hover{ background:var(--surface-2); }
+.sm-leg i{ width:12px; height:12px; border-radius:3px; }
+.sm-leg-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sm-leg-n{ font-weight:600; } .sm-leg-p{ color:var(--muted); font-size:13px; text-align:right; }
+.sm-cols{ display:flex; align-items:flex-end; gap:8px; height:190px; padding-top:6px; }
+.sm-col{ flex:1; display:flex; flex-direction:column; align-items:center; height:100%; min-width:0; }
+.sm-col button{ flex:1; width:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border:0; background:none; padding:0; cursor:pointer; font:inherit; color:var(--text); }
+.sm-col-n{ font-size:13px; font-weight:700; margin-bottom:4px; }
+.sm-col-bar{ width:100%; max-width:44px; border-radius:7px 7px 3px 3px; background:linear-gradient(to top,var(--brass),var(--c3)); }
+.sm-col button:hover .sm-col-bar{ filter:brightness(1.08); }
+.sm-col-k{ font-size:12.5px; color:var(--muted); margin-top:6px; }
+.sm-rank{ list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.sm-rank li{ display:flex; gap:12px; align-items:center; padding:7px 6px; margin:0 -6px; border-radius:8px; cursor:pointer; }
+.sm-rank li:hover{ background:var(--surface-2); }
+.sm-rank-i{ width:26px; height:26px; border-radius:50%; background:var(--brass-soft); color:var(--brass); font-weight:700; font-size:13px; display:grid; place-items:center; flex:none; }
+.sm-rank-body{ flex:1; min-width:0; display:grid; gap:5px; }
+.sm-rank-top{ display:flex; justify-content:space-between; gap:8px; font-size:15px; } .sm-rank-top span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sm-rank-bar{ height:5px; border-radius:3px; background:var(--raised); overflow:hidden; } .sm-rank-bar span{ display:block; height:100%; background:var(--brass); border-radius:3px; }
 .pick-chip{ border:0; background:var(--brass); color:#fff; border-radius:999px; padding:3px 10px; font-size:13px; font-weight:600; cursor:pointer; margin-left:4px; }
 .bar-row[data-pick]{ cursor:pointer; border-radius:8px; margin-left:-6px; margin-right:-6px; padding:4px 6px; }
 .bar-row[data-pick]:hover{ background:var(--surface-2); }
@@ -132,7 +166,7 @@ button{ font:inherit; color:inherit; }
 .sheet .grab span{ width:38px; height:5px; border-radius:3px; background:var(--line); }
 .sheet-top{ display:flex; justify-content:flex-end; padding:0 16px; flex:none; touch-action:none; }
 .sheet-top button{ border:0; background:none; color:var(--brass); font-weight:600; font-size:17px; cursor:pointer; padding:4px 0; }
-.sheet-body{ overscroll-behavior:contain; overflow-y:auto; padding:4px 16px calc(30px + env(safe-area-inset-bottom,0px)); flex:1; }
+.sheet-body{ overscroll-behavior:none; overflow-y:auto; padding:4px 16px calc(30px + env(safe-area-inset-bottom,0px)); flex:1; }
 .sheet-hero{ display:flex; flex-direction:column; align-items:center; text-align:center; }
 .detail-head{ display:flex; gap:16px; align-items:flex-start; margin:4px 0 14px; }
 .detail-head .art{ width:128px; height:128px; border-radius:6px; box-shadow:var(--shadow); } .detail-head .art .art-t{ font-size:12px; } .detail-head .art .art-a{ font-size:9px; }
@@ -620,19 +654,40 @@ function renderPlays(){ const plays=playEvents; const played=new Set(plays.map(p
 
 /* ---------- summary ---------- */
 function bars(entries,max,kind){ return entries.map(([k,n])=>`<div class="bar-row"${kind?` data-pick="${kind}" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"`:''}><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
-function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
-  const cats=count(r=>r.category), dec=count(r=>r.y.original?Math.floor(r.y.original/10)*10+'s':null).sort((a,b)=>a[0].localeCompare(b[0])),
-        md=count(r=>r.musicDirector).slice(0,6);
+const SM_COLORS=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)','var(--c8)','var(--c9)','var(--c10)'];
+function renderSummary(){
+  const count=f=>{const c={};records.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+  const cats=count(r=>r.category);
+  const dec=count(r=>r.y.original?Math.floor(r.y.original/10)*10+'s':null).sort((a,b)=>a[0].localeCompare(b[0]));
+  const md=count(r=>r.musicDirector).filter(([k])=>!/^various/i.test(k)).slice(0,8);
   const lc={}; records.forEach(r=>langs(r).forEach(l=>lc[l]=(lc[l]||0)+1)); const lang=Object.entries(lc).sort((a,b)=>b[1]-a[1]);
-  const tracks=records.reduce((s,r)=>s+(r.tracks||[]).length,0);
-  $('#v-summary').innerHTML=`<div class="view-head"><div class="large-title">Summary</div><p class="subtitle">Your collection at a glance. Tap a row to see those records.</p></div>
-   <div class="stats"><div class="stat"><strong>${records.length}</strong><span>Records</span></div><div class="stat"><strong>${tracks.toLocaleString()}</strong><span>Songs</span></div>
-     <div class="stat"><strong>${records.filter(r=>r.ownership==='Pre-Owned').length}</strong><span>Pre-owned</span></div>
-     <div class="stat"><strong>${records.filter(r=>r.y.pressing).length}</strong><span>Reissues</span></div></div>
-   <div class="cols"><div class="card"><h3>By category</h3>${bars(cats,cats[0][1],'cat')}</div>
-   <div class="card"><h3>By decade of original release</h3>${bars(dec,Math.max(...dec.map(d=>d[1])),'decade')}</div>
-   <div class="card"><h3>Most-collected music directors</h3>${bars(md,md[0][1],'md')}</div>
-   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1],'lang')}</div></div>`; }
+  const total=records.length, songs=records.reduce((n,r)=>n+(r.tracks||[]).length,0);
+  const played=new Set(playEvents.map(p=>p.recordId)).size;
+  const pct=n=>Math.round(n/total*100);
+  const split=(rows,kind)=>`<div class="sm-split" role="img" aria-label="${esc(rows.map(([k,n])=>k+' '+n).join(', '))}">${rows.map(([k,n],i)=>`<span style="flex:${n};background:${SM_COLORS[i%SM_COLORS.length]}" title="${esc(k)}: ${n}"></span>`).join('')}</div>
+    <div class="sm-legend">${rows.map(([k,n],i)=>`<div class="sm-leg" data-pick="${kind}" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"><i style="background:${SM_COLORS[i%SM_COLORS.length]}"></i><span class="sm-leg-name">${esc(k)}</span><span class="sm-leg-n">${n}</span><span class="sm-leg-p">${pct(n)}%</span></div>`).join('')}</div>`;
+  const maxDec=Math.max(...dec.map(d=>d[1]),1);
+  const maxMd=md.length?md[0][1]:1;
+  $('#v-summary').innerHTML=`<div class="view-head"><div class="large-title">Summary</div><p class="subtitle">Your collection at a glance. Tap anything to see those records.</p></div>
+   <div class="sm-hero">
+     <div class="sm-hero-main"><div><b>${total}</b><span>records</span></div><div><b>${songs.toLocaleString()}</b><span>songs</span></div></div>
+     <div class="sm-hero-row">
+       <div><b>${records.filter(r=>r.ownership==='New').length}</b><span>New</span></div>
+       <div><b>${records.filter(r=>r.ownership==='Pre-Owned').length}</b><span>Pre-owned</span></div>
+       <div><b>${records.filter(r=>r.y.pressing).length}</b><span>Reissues</span></div>
+       <div><b>${played}</b><span>Played</span></div>
+     </div>
+   </div>
+   <div class="sm-grid">
+     <section class="card sm-card"><h3>Categories</h3>${split(cats,'cat')}</section>
+     <section class="card sm-card"><h3>Decade of original release</h3>
+       <div class="sm-cols" role="list">${dec.map(([k,n])=>`<div class="sm-col" role="listitem"><button type="button" data-pick="decade" data-v="${esc(k)}" aria-label="Show ${n} records from the ${esc(k)}"><span class="sm-col-n">${n}</span><span class="sm-col-bar" style="height:${Math.max(3,n/maxDec*80)}%"></span></button><span class="sm-col-k">${esc(k.replace(/^(19|20)/,'’'))}</span></div>`).join('')}</div>
+     </section>
+     <section class="card sm-card"><h3>Top music directors</h3>
+       <ol class="sm-rank">${md.map(([k,n],i)=>`<li data-pick="md" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"><span class="sm-rank-i">${i+1}</span><span class="sm-rank-body"><span class="sm-rank-top"><span>${esc(k)}</span><b>${n}</b></span><span class="sm-rank-bar"><span style="width:${n/maxMd*100}%"></span></span></span></li>`).join('')}</ol>
+     </section>
+     <section class="card sm-card"><h3>Languages</h3>${split(lang,'lang')}</section>
+   </div>`; }
 
 /* ---------- value ---------- */
 function renderValue(){ let invested=0,indicative=0,online=0,fallback=0,missing=0; const movers=[];
@@ -709,7 +764,7 @@ document.addEventListener('click',e=>{
   const th=e.target.closest('[data-theme-set]'); if(th){theme=th.dataset.themeSet;localStorage.setItem(CFG.themeKey,theme);applyTheme();renderSettings();return}
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet();
-  const pk=e.target.closest&&e.target.closest('.bar-row[data-pick]'); if(pk&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pk.click(); return; } const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
+  const pk=e.target.closest&&e.target.closest('.bar-row[data-pick],.sm-leg[data-pick],.sm-rank li[data-pick]'); if(pk&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pk.click(); return; } const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
 document.addEventListener('change',e=>{ if(e.target.id==='fx'){const v=Number(e.target.value); if(v>0){fx=v;localStorage.setItem(CFG.fxKey,String(fx));toast('Exchange rate saved');if(state.tab==='value')renderValue()}else e.target.value=fx}
   if(e.target.id==='listen-backup-file'){ const file=e.target.files[0]; if(file) importListeningBackup(file); e.target.value=''; } });
 $('#q').addEventListener('input',e=>{state.q=e.target.value;state.flowIndex=0;renderRecords()});
