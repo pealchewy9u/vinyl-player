@@ -680,13 +680,13 @@ function renderSummary(){
    </div>
    <div class="sm-grid">
      <section class="card sm-card"><h3>Categories</h3>${split(cats,'cat')}</section>
+     <section class="card sm-card"><h3>Languages</h3>${split(lang,'lang')}</section>
      <section class="card sm-card"><h3>Decade of original release</h3>
        <div class="sm-cols" role="list">${dec.map(([k,n])=>`<div class="sm-col" role="listitem"><button type="button" data-pick="decade" data-v="${esc(k)}" aria-label="Show ${n} records from the ${esc(k)}"><span class="sm-col-n">${n}</span><span class="sm-col-bar" style="height:${Math.max(3,n/maxDec*80)}%"></span></button><span class="sm-col-k">${esc(k.replace(/^(19|20)/,'’'))}</span></div>`).join('')}</div>
      </section>
      <section class="card sm-card"><h3>Top music directors</h3>
        <ol class="sm-rank">${md.map(([k,n],i)=>`<li data-pick="md" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"><span class="sm-rank-i">${i+1}</span><span class="sm-rank-body"><span class="sm-rank-top"><span>${esc(k)}</span><b>${n}</b></span><span class="sm-rank-bar"><span style="width:${n/maxMd*100}%"></span></span></span></li>`).join('')}</ol>
      </section>
-     <section class="card sm-card"><h3>Languages</h3>${split(lang,'lang')}</section>
    </div>`; }
 
 /* ---------- value ---------- */
