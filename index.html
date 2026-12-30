@@ -7,1175 +7,712 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="claude:search" content="A preview of a personal vinyl record collection app styled like an iPhone app. Browse records in Cover Flow or a list, open a record sheet with tracklist and prices, see collection summary and value, and log listening. Warm cream and brass record-shop look with a dark mode.">
 <meta name="theme-color" content="#FFF8EC">
 <style>
-  :root {
-    --background: #FFF8EC;
-    --surface: #FBEFDB;
-    --surface-raised: #F5E6C8;
-    --brass: #E8823D;
-    --maroon: #C62828;
-    --text: #3A2615;
-    --text-muted: #8A7355;
-    --groove: #EFE0C4;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--background);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-    height: 100%;
-    overscroll-behavior-y: contain;
-  }
-  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-
-  header {
-    padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
-    background: var(--background);
-    flex-shrink: 0;
-  }
-  .header-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-  h1 { font-size: 22px; margin: 0; font-weight: 700; min-width: 0; }
-  #settings-btn {
-    border: 1px solid var(--groove); border-radius: 10px; background: var(--surface);
-    color: var(--text-muted); padding: 9px 11px; min-height: 40px; cursor: pointer;
-    font-size: 18px; line-height: 1;
-  }
-  #refresh-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    border: 1px solid var(--groove); border-radius: 10px;
-    background: var(--surface); color: var(--brass); padding: 9px 12px;
-    font: 600 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-    cursor: pointer; flex-shrink: 0; min-height: 40px;
-  }
-  #refresh-btn:active { background: var(--surface-raised); }
-  #refresh-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-  #refresh-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-  @media (max-width: 360px) { h1 { font-size: 20px; } #refresh-btn { padding: 8px 10px; } }
-
-  .search-row {
-    display: flex; align-items: center; gap: 8px;
-    background: var(--surface); border-radius: 10px; padding: 9px 12px;
-    margin-bottom: 8px;
-  }
-  .search-row input {
-    border: none; outline: none; background: transparent; flex: 1;
-    font-size: 16px; color: var(--text);
-  }
-  .search-row input::placeholder { color: var(--text-muted); }
-
-  select {
-    width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--groove);
-    background: var(--surface); color: var(--text); font-size: 14px; margin-bottom: 4px;
-  }
-
-  .tabs { display: flex; gap: 5px; padding: 0 16px 10px; flex-shrink: 0; }
-  .tab {
-    flex: 1; text-align: center; min-width: 0; padding: 9px 0; border-radius: 8px;
-    font-size: 13px; font-weight: 600; color: var(--text-muted);
-    background: var(--surface);
-  }
-  .tab.active { background: var(--brass); color: white; }
-
-  main { flex: 1; overflow: hidden; position: relative; }
-
-  /* ---- List view ---- */
-  #list-view { display: none; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 30px; }
-  .record-row {
-    display: flex; align-items: center; gap: 12px;
-    padding: 10px 16px; border-bottom: 1px solid var(--groove);
-  }
-  .cover-thumb, .cover-placeholder {
-    width: 48px; height: 48px; border-radius: 6px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--surface-raised); overflow: hidden;
-  }
-  .cover-thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .record-meta { flex: 1; min-width: 0; }
-  .record-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .record-artist { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .category-badge {
-    font-size: 10px; font-weight: 600; color: #4A1B0C; background: var(--surface-raised);
-    padding: 3px 8px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
-  }
-  .empty-state { padding: 60px 24px; text-align: center; color: var(--text-muted); }
-
-  /* ---- Cover Flow view ---- */
-  #coverflow-view { height: 100%; display: flex; flex-direction: column; }
-  .cf-scroll {
-    flex: 1; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden;
-    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
-    padding: 0 calc(50vw - 85px);
-    perspective: 700px;
-  }
-  .cf-scroll::-webkit-scrollbar { display: none; }
-  .cf-card {
-    scroll-snap-align: center; flex-shrink: 0; width: 170px; margin: 0 10px;
-    display: flex; flex-direction: column; align-items: center;
-    transition: transform 0.05s linear, opacity 0.05s linear;
-  }
-  .cf-cover, .cf-cover-placeholder {
-    width: 170px; height: 170px; border-radius: 8px;
-    box-shadow: 0 14px 28px rgba(58,38,21,0.45), 0 4px 10px rgba(58,38,21,0.3);
-    display: flex; align-items: center; justify-content: center; background: var(--surface-raised);
-    overflow: hidden;
-    font-size: 48px;
-  }
-  .cf-cover img { width: 100%; height: 100%; object-fit: cover; }
-  .cf-reflection, .cf-reflection-placeholder {
-    width: 170px; height: 85px; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center; background: var(--surface-raised);
-    overflow: hidden; font-size: 48px;
-    transform: scaleY(-1); margin-top: -2px;
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.28), transparent);
-    mask-image: linear-gradient(to bottom, rgba(0,0,0,0.28), transparent);
-  }
-  .cf-reflection img { width: 100%; height: 170px; object-fit: cover; display: block; }
-  .cf-caption {
-    text-align: center; padding: 10px 20px 0; flex-shrink: 0;
-    height: 92px; /* fixed regardless of text length, so the layout below never shifts */
-    display: flex; flex-direction: column; justify-content: flex-start;
-  }
-  .cf-title {
-    font-size: 17px; font-weight: 700; line-height: 1.25;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .cf-artist {
-    font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.3;
-    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .cf-category { margin-top: 20px; text-align: center; padding-bottom: 20px; }
-
-  /* ---- Detail sheet ---- */
-  #detail-overlay {
-    position: fixed; inset: 0; background: rgba(58,38,21,0.4); display: none;
-    align-items: flex-end; z-index: 50;
-  }
-  #detail-sheet {
-    background: var(--background); width: 100%; max-height: 82vh; border-radius: 18px 18px 0 0;
-    overflow-y: auto; padding: 20px 20px calc(30px + env(safe-area-inset-bottom));
-  }
-  .sheet-close { text-align: right; }
-  .sheet-close button {
-    border: none; background: var(--surface-raised); color: var(--text);
-    padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
-  }
-  .sheet-cover {
-    width: 110px; height: 110px; border-radius: 8px; margin: 10px 0; background: var(--surface-raised);
-    overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 32px;
-  }
-  .sheet-cover img { width: 100%; height: 100%; object-fit: cover; }
-  .sheet-title { font-size: 20px; font-weight: 700; }
-  .sheet-artist { font-size: 14px; color: var(--text-muted); margin-top: 2px; }
-  .sheet-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; font-size: 13px; }
-  .field-label { color: var(--text-muted); font-size: 11px; }
-  .field-value { font-weight: 500; }
-  .tracklist { margin-top: 18px; }
-  .track-row { padding: 7px 0; border-bottom: 1px solid var(--groove); font-size: 13px; }
-  .track-warning { color: var(--maroon); font-size: 11px; font-weight: 600; margin-top: 2px; }
-
-  #summary-view, #value-view { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px 30px; display: none; }
-  .summary-total { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
-  .summary-section-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
-  .cat-row { margin-bottom: 12px; }
-  .cat-row-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-  .cat-bar-track { background: var(--groove); border-radius: 4px; height: 8px; overflow: hidden; }
-  .cat-bar-fill { background: var(--brass); height: 100%; border-radius: 4px; }
-  .stat-blocks { display: flex; gap: 40px; margin-top: 24px; }
-  .stat-value { font-size: 26px; font-weight: 700; color: var(--brass); }
-  .stat-label { font-size: 12px; color: var(--text-muted); }
-  .purchase-summary { display: flex; gap: 12px; margin: 0 0 8px; flex-wrap: wrap; }
-  .purchase-summary > div { flex: 1; min-width: 135px; background: var(--surface); border-radius: 10px; padding: 12px; }
-  .purchase-sum { font-size: 20px; font-weight: 700; margin-top: 4px; }
-  .purchase-note { color: var(--text-muted); font-size: 11px; margin-bottom: 22px; }
-
-
-  /* Calmer dashboard: one clear total, secondary details, optional category breakdown. */
-  #summary-view, #value-view { padding: 12px 16px calc(45px + env(safe-area-inset-bottom)); }
-  .summary-hero { background: var(--surface); border: 1px solid var(--groove); border-radius: 18px; padding: 20px; margin-bottom: 14px; }
-  .summary-eyebrow { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-  .summary-hero-value { font-size: clamp(26px, 7vw, 35px); font-weight: 750; letter-spacing: -0.8px; margin: 7px 0; line-height: 1.14; overflow-wrap: anywhere; }
-  .summary-hero-secondary { font-size: 15px; color: var(--text-muted); font-weight: 500; }
-  .summary-card { background: var(--surface); border: 1px solid var(--groove); border-radius: 15px; padding: 16px; margin: 12px 0; }
-  .summary-card-title { font-size: 15px; font-weight: 700; margin-bottom: 11px; }
-  .summary-row { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--groove); font-size: 13px; }
-  .summary-row:last-child { border-bottom: none; }
-  .summary-row span:first-child { color: var(--text-muted); }
-  .summary-row strong { font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
-  .summary-tiny { color: var(--text-muted); font-size: 12px; line-height: 1.45; }
-  .summary-count-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 15px; }
-  .summary-count { background: var(--surface); border: 1px solid var(--groove); border-radius: 12px; padding: 12px 8px; text-align: center; }
-  .summary-count strong { display: block; font-size: 21px; }
-  .summary-count span { color: var(--text-muted); font-size: 11px; }
-  .summary-disclosure { background: var(--surface); border: 1px solid var(--groove); border-radius: 15px; padding: 15px; margin: 12px 0; }
-  .summary-disclosure summary { font-weight: 700; font-size: 15px; cursor: pointer; }
-  .summary-disclosure .cat-row:first-of-type { margin-top: 20px; }
-  .summary-fx { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-  .summary-fx input { width: 74px; border: 1px solid var(--groove); border-radius: 9px; padding: 8px; font-size: 13px; background: var(--surface); color: var(--text); }
-  .summary-fx button { border: 1px solid var(--groove); border-radius: 9px; padding: 8px 12px; background: var(--surface-raised); color: var(--text); font-weight: 600; }
-  /* Settings is a full-screen, independently scrollable page on iPhone. */
-  #settings-overlay {
-    display: none; position: fixed; inset: 0; z-index: 80;
-    background: var(--background); align-items: flex-start; justify-content: center;
-    padding: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
-  }
-  .settings-panel {
-    width: min(100%, 680px); min-height: 100%; background: var(--background);
-    padding: calc(12px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom));
-  }
-  .settings-heading {
-    position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
-    justify-content: space-between; gap: 12px; background: var(--background);
-    padding: 6px 0 15px;
-  }
-  .settings-heading strong { font-size: 22px; }
-  .settings-section { border-top: 1px solid var(--groove); padding: 18px 0; }
-  .settings-section h2 { font-size: 16px; margin: 0 0 12px; }
-  .settings-panel label { display: block; margin: 12px 0 6px; font-size: 13px; color: var(--text-muted); }
-  .settings-panel input:not([type=checkbox]) {
-    width: 100%; min-width: 0; border: 1px solid var(--groove); border-radius: 9px;
-    padding: 11px; background: var(--surface); color: var(--text); font-size: 16px;
-  }
-  .settings-panel button {
-    border: 1px solid var(--groove); border-radius: 9px; padding: 11px 13px;
-    background: var(--surface-raised); color: var(--text); cursor: pointer;
-    font: 600 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-    min-height: 42px;
-  }
-  .settings-rate-row { display: flex; align-items: center; gap: 9px; }
-  .settings-rate-row input { flex: 1; }
-  .settings-rate-row button { flex-shrink: 0; white-space: nowrap; }
-  .settings-check { display: flex !important; align-items: center; gap: 9px; margin: 14px 0 3px !important; }
-  .settings-check input { width: 18px !important; height: 18px; flex: 0 0 18px; margin: 0; }
-  .settings-check span { flex: 1; }
-  .settings-help { color: var(--text-muted); font-size: 11px; line-height: 1.4; margin: 7px 0 12px; }
-  .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .settings-actions button { flex: 1; }
-  .settings-panel .sync-note { margin-top: 9px; }
-  #settings-fx-state:empty, #offline-progress:empty, #listen-sync-state:empty { display: none; }
-  .sheet-price-card { display: flex; flex-direction: column; gap: 6px; padding: 13px; background: var(--surface); border: 1px solid var(--groove); border-radius: 12px; margin: 12px 0; }
-  .sheet-price-card .field-value { font-size: 20px; font-weight: 700; }
-  @media (min-width: 620px) { #summary-view, #value-view { max-width: 680px; margin: auto; width: 100%; } }
-
-  #status-bar {
-    font-size: 11px; color: var(--text-muted); text-align: center; padding: 6px 0 2px;
-    flex-shrink: 0;
-  }
-
-  /* Prices are ordinary record metadata, not a highlighted card. */
-  .detail-price-strip { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:10px;
-    padding:0; margin:13px 0 4px; background:transparent; border:0; }
-  .detail-price-part { min-width:0; }
-  .detail-price-part + .detail-price-part { border:0; padding:0; }
-  .detail-price-label { font-size:11px; color:var(--text-muted); font-weight:400; margin-bottom:2px; }
-  .detail-price-amount { font-size:13px; font-weight:500; line-height:1.4; overflow-wrap:anywhere; }
-  .detail-price-note { font-size:10px; color:var(--text-muted); margin-top:2px; }
-  .detail-price-link { font-size:11px; display:inline-block; margin:2px 0 1px; color:var(--brass); }
-  .value-top-pair { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
-  .value-tile { background:var(--surface-raised); border:1px solid var(--groove); border-radius:15px; padding:14px 12px; min-width:0; }
-  .value-tile-label { font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:9px; }
-  .value-tile-amount { font-size:clamp(19px,5.5vw,28px); font-weight:750; letter-spacing:-.5px; line-height:1.16; overflow-wrap:anywhere; }
-  .value-tile-sub { font-size:12px; color:var(--text-muted); margin-top:6px; }
-  .value-delta { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px;
-    padding:11px 3px; font-size:13px; }
-  .value-delta strong { font-size:16px; }
-  .value-mini-info { border-top:1px solid var(--groove); margin-top:6px; padding-top:10px; font-size:12px; color:var(--text-muted); line-height:1.65; }
-  .value-warning { padding:10px 12px; border:1px solid var(--groove); background:var(--surface-raised);
-    border-radius:10px; font-size:12px; line-height:1.5; margin-bottom:12px; }
-  @media (max-width:360px) { .value-tile { padding:11px 9px; } .detail-price-strip { gap:8px; } }
-
-  /* Listening history: compact, warm and visually secondary to the record art. */
-  .cf-caption { height: 135px; padding-top: 8px; }
-  .listen-actions { margin-top:8px; display:flex; align-items:center; justify-content:center; gap:9px; font-size:12px; }
-  .played-btn { background:var(--surface-raised); color:var(--text); border:1px solid var(--groove);
-    border-radius:20px; padding:7px 14px; font-size:12px; font-weight:650; cursor:pointer; min-height:34px; }
-  .play-count { color:var(--text-muted); }
-  #plays-view { display:none; height:100%; overflow-y:auto; padding:12px 16px 28px; }
-  .play-controls { display:flex; gap:7px; flex-wrap:wrap; margin:14px 0; }
-  .play-controls button, .plays-button { background:var(--surface-raised); border:1px solid var(--groove);
-    border-radius:9px; padding:9px 12px; color:var(--text); font:inherit; font-size:13px; cursor:pointer; }
-  .play-controls button.selected { background:var(--brass); color:white; }
-  .play-row { border-bottom:1px solid var(--groove); padding:10px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .play-row-info { display:flex; align-items:center; gap:11px; flex:1; min-width:0; }
-  .play-row-text { min-width:0; flex:1; }
-  .play-cover, .play-cover-placeholder { width:48px; height:48px; flex:0 0 48px; border-radius:6px; overflow:hidden; background:var(--surface-raised); display:flex; align-items:center; justify-content:center; }
-  .play-cover img { width:100%; height:100%; object-fit:cover; }
-  .play-row-title { font-weight:600; font-size:14px; overflow-wrap:anywhere; }
-  .play-row-note { font-size:11px; color:var(--text-muted); margin-top:2px; }
-  .play-summary { background:var(--surface-raised); padding:12px; border-radius:12px; font-size:14px; }
-  .listen-settings { border-top:1px solid var(--groove); margin-top:18px; padding-top:9px; }
-  .listen-settings input[type=checkbox] { width:auto; }
-  .sync-note { font-size:12px; color:var(--text-muted); line-height:1.5; margin-top:9px; }
-  .sync-note.error { color:var(--maroon); }
-
-/* Desktop Chrome layout: phone styling remains unchanged. */
-@media (min-width: 900px) {
-  #app { width: 100%; }
-  header { padding: 18px 30px 12px; }
-  .header-title-row { display: flex; width: 100%; align-items: center; justify-content: flex-end; gap: 10px; }
-  .header-title-row h1 {
-    margin-right: auto; flex: 0 1 auto;
-    display: inline-flex; align-items: center; gap: 7px;
-    font-size: 24px; font-weight: 750; letter-spacing: -0.75px;
-    line-height: 1.15;
-  }
-  .header-title-row h1::before {
-    content: ""; width: 32px; height: 32px; flex: 0 0 32px;
-    border-radius: 50%;
-    background: repeating-radial-gradient(circle at center, transparent 0 3px, rgba(255,255,255,.13) 4px 4.5px, transparent 5px 7px),
-                radial-gradient(circle at center, var(--brass) 0 5px, #4c3022 5.6px 8px, #251b17 8.5px 100%);
-    box-shadow: 0 1px 5px rgba(58,38,21,.16);
-  }
-  .header-title-row .brand-collection { color: var(--brass); }
-
-  #refresh-btn, #settings-btn { flex: 0 0 auto; margin: 0; }
-  .tabs { max-width: 760px; margin: 0 auto; width: 100%; justify-content: center; }
-  .search-row { max-width: 940px; margin-left: auto; margin-right: auto; }
-  header > div:last-child { max-width: 940px; margin-left: auto; margin-right: auto; }
-  #list-view, #summary-view, #value-view, #plays-view { max-width: 1180px; margin: 0 auto; width: 100%; }
-  #list-view { padding: 16px 12px 36px; }
-  #detail-sheet { width: min(640px, 100%); margin: 0 auto; border-radius: 18px 18px 0 0; }
-  /* Desktop Cover Flow: use the height for artwork rather than blank space. */
-  #coverflow-view { justify-content: flex-start; }
-  .cf-scroll {
-    flex: 0 0 auto;
-    height: clamp(385px, 51vh, 440px);
-    padding-left: calc(50% - 145px);
-    padding-right: calc(50% - 145px);
-  }
-  .cf-card { width: 260px; margin: 0 15px; }
-  .cf-cover, .cf-cover-placeholder { width: 260px; height: 260px; border-radius: 11px; }
-  .cf-reflection, .cf-reflection-placeholder {
-    width: 260px; height: 112px;
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.40), rgba(0,0,0,.16) 50%, transparent 100%);
-    mask-image: linear-gradient(to bottom, rgba(0,0,0,.40), rgba(0,0,0,.16) 50%, transparent 100%);
-  }
-  .cf-reflection img { width: 100%; height: 260px; }
-  .cf-caption {
-    flex: 0 0 auto;
-    height: auto;
-    min-height: 102px;
-    padding: 2px 16px 8px;
-  }
-  .cf-title { font-size: 25px; line-height: 1.18; letter-spacing: -0.4px; }
-  .cf-artist { font-size: 15px; margin-top: 5px; }
-  .listen-actions { margin-top: 10px; }
-  .played-btn { font-size: 13px; }
+:root{
+  --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBEFDB; --raised:#F5E6C8; --line:#EBDDC3;
+  --brass:#C9692A; --brass-soft:#F6DFC8; --maroon:#B3261E; --text:#2E1F12; --muted:#7A6449;
+  --good:#2E7D4F; --bad:#B3261E; --shadow:0 10px 30px rgba(58,38,21,.18); --bar:rgba(255,248,236,.86); --cover-depth:0 12px 24px rgba(58,38,21,.36),0 3px 8px rgba(58,38,21,.22);
+  color-scheme:light;
 }
-@media (min-width: 900px) and (max-height: 730px) {
-  .cf-scroll { height: 337px; }
-  .cf-card { width: 226px; margin: 0 12px; }
-  .cf-cover, .cf-cover-placeholder { width: 226px; height: 226px; }
-  .cf-reflection, .cf-reflection-placeholder { width: 226px; height: 94px; }
-  .cf-reflection img { height: 226px; }
-  .cf-scroll { padding-left: calc(50% - 125px); padding-right: calc(50% - 125px); }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
+  --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-depth:0 0 0 1px rgba(255,236,214,.10),0 14px 30px rgba(0,0,0,.9),0 0 46px rgba(255,214,170,.10); color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
+  --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-depth:0 0 0 1px rgba(255,236,214,.10),0 14px 30px rgba(0,0,0,.9),0 0 46px rgba(255,214,170,.10); color-scheme:dark; }
+:root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+body::before{ content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg); }
+*,*::before,*::after{ box-sizing:inherit; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; height:100%; background:var(--bg); color:var(--text);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+button{ font:inherit; color:inherit; }
+#app{ height:100%; display:flex; flex-direction:column; }
+.side-nav{ display:none; }
+.pane{ display:none; }
+:root{ --cover:min(60vw,36vh,290px); }
+.view{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
+.view.active{ display:block; }
+.large-title{ font-size:34px; font-weight:700; letter-spacing:.2px; margin:14px 0 4px; }
+.subtitle{ color:var(--muted); font-size:15px; margin:0 0 14px; }
+/* search + filters */
+.search{ display:flex; align-items:center; gap:8px; background:var(--raised); border-radius:11px; padding:8px 10px; margin:6px 0 10px; }
+.search svg{ width:16px; height:16px; color:var(--muted); flex:none; }
+.search input{ border:0; outline:0; background:transparent; flex:1; font-size:17px; color:var(--text); min-width:0; }
+.search input::placeholder{ color:var(--muted); }
+.filters{ display:flex; gap:8px; margin:0 0 6px; }
+.filters select{ flex:1; min-width:0; appearance:none; -webkit-appearance:none; font:inherit; font-size:15px; color:var(--text); background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; border:1px solid var(--line); border-radius:10px; padding:9px 30px 9px 12px; }
+.title-row{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.pick-chip{ border:0; background:var(--brass); color:#fff; border-radius:999px; padding:3px 10px; font-size:13px; font-weight:600; cursor:pointer; margin-left:4px; }
+.bar-row[data-pick]{ cursor:pointer; border-radius:8px; margin-left:-6px; margin-right:-6px; padding:4px 6px; }
+.bar-row[data-pick]:hover{ background:var(--surface-2); }
+.bar-row[data-pick] .bar-top span:last-child::after{ content:" ›"; color:var(--muted); }
+#rec-count{ color:var(--muted); font-size:15px; white-space:nowrap; }
+.chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 -16px 10px; padding-left:16px; padding-right:16px; scrollbar-width:none; }
+.chips::-webkit-scrollbar{ display:none; }
+.chip{ flex:none; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:6px 13px; font-size:14px; cursor:pointer; white-space:nowrap; }
+.chip.on{ background:var(--brass); border-color:var(--brass); color:#fff; }
+.segmented{ display:flex; background:var(--raised); border-radius:9px; padding:2px; margin:0 0 12px; }
+.segmented button{ flex:1; border:0; background:transparent; padding:7px 4px; border-radius:7px; font-size:14px; font-weight:500; cursor:pointer; color:var(--text); }
+.segmented button.on{ background:var(--surface); box-shadow:0 1px 4px rgba(0,0,0,.14); font-weight:600; }
+/* stand-in covers */
+.art{ position:relative; border-radius:6px; overflow:hidden; flex:none;
+  background:linear-gradient(145deg,hsl(var(--h) 45% 40%),hsl(calc(var(--h) + 35) 50% 22%)); color:#fff; }
+.art::after{ content:""; position:absolute; right:-28%; top:50%; width:70%; aspect-ratio:1; transform:translateY(-50%); border-radius:50%;
+  background:repeating-radial-gradient(circle,#111 0 2px,#1c1c1c 2px 4px); box-shadow:0 0 0 2px rgba(0,0,0,.25); }
+.art::before{ content:""; position:absolute; right:calc(-28% + 25%); top:50%; width:20%; aspect-ratio:1; transform:translate(50%,-50%); border-radius:50%;
+  background:hsl(calc(var(--h) + 180) 60% 62%); z-index:1; }
+.art img.photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:3; background:var(--raised); }
+.art .art-t{ position:absolute; left:8%; top:8%; right:40%; font-weight:800; line-height:1.05; text-shadow:0 1px 2px rgba(0,0,0,.35); z-index:2; overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; }
+.art .art-a{ position:absolute; left:8%; bottom:8%; right:40%; opacity:.85; z-index:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* list */
+.section-head{ position:sticky; top:0; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; padding:12px 4px 6px; z-index:2; }
+.group{ background:var(--surface); border-radius:12px; overflow:hidden; }
+.row{ display:flex; align-items:center; gap:12px; padding:10px 12px; cursor:pointer; position:relative; }
+.row+.row::before{ content:""; position:absolute; left:72px; right:0; top:0; border-top:1px solid var(--line); }
+.row .art{ width:48px; height:48px; border-radius:5px; } .row .art .art-t{ font-size:6px; } .row .art .art-a{ display:none; }
+.row-text{ flex:1; min-width:0; }
+.row-title{ font-size:16px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row-sub{ font-size:13.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chev{ color:var(--muted); opacity:.6; font-size:20px; }
+.badge{ font-size:12px; color:var(--brass); font-weight:600; }
+/* cover flow */
+.flow{ display:flex; gap:0; overflow-x:auto; scroll-snap-type:x mandatory; perspective:900px; padding:24px 0 8px; margin:0 -16px; scrollbar-width:none; }
+.flow::-webkit-scrollbar{ display:none; }
+.flow-pad{ flex:none; width:calc(50% - var(--cover) / 2 + var(--cover) * 0.12); }
+.flow-card{ flex:none; width:var(--cover); scroll-snap-align:center; transition:transform .08s linear,opacity .08s linear; cursor:pointer; }
+.flow-card.off{ visibility:hidden; transform:none !important; }
+.flow-card{ margin:0 calc(var(--cover) * -0.12); }
+.flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; }
+.flow-card{ position:relative; }
+.flow-card::before{ content:""; position:absolute; left:0; top:0; width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:var(--cover-depth); pointer-events:none; } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
+.flow-card .reflect{ margin-top:3px; }
+.flow-card .reflect .art{ margin-top:calc(var(--cover) * -0.75); }
+.flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.3; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
+.flow-card .reflect .art{ box-shadow:none; }
+.flow-caption{ text-align:center; padding:4px 10px 0; min-height:112px; }
+.flow-caption h2{ font-size:24px; letter-spacing:-.2px; margin:0 0 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
+.flow-caption .one-line{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.flow-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
+.btn{ border:0; border-radius:10px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; background:var(--raised); color:var(--text); }
+.btn.primary{ background:var(--brass); color:#fff; }
+.btn.small{ padding:7px 12px; font-size:14px; }
+.count-note{ text-align:center; color:var(--muted); font-size:13px; margin-top:16px; }
+/* cards & stats */
+.card{ background:var(--surface); border-radius:14px; padding:16px; margin-bottom:14px; }
+.card h3{ margin:0 0 12px; font-size:15px; color:var(--muted); font-weight:600; }
+.stats{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px; }
+.stat{ background:var(--surface); border-radius:14px; padding:12px; }
+.stat strong{ display:block; font-size:24px; font-weight:700; } .stat span{ color:var(--muted); font-size:13px; }
+.bar-row{ margin:0 0 10px; } .bar-top{ display:flex; justify-content:space-between; font-size:14.5px; margin-bottom:4px; }
+.bar-track{ height:8px; background:var(--raised); border-radius:6px; overflow:hidden; } .bar-fill{ height:100%; background:var(--brass); border-radius:6px; }
+.hero{ background:linear-gradient(140deg,var(--brass),#8E3B12); color:#fff; border-radius:18px; padding:20px; margin-bottom:14px; }
+.hero small{ opacity:.85; font-size:13px; } .hero .big{ font-size:36px; font-weight:800; margin:2px 0 8px; letter-spacing:-.5px; }
+.hero .split{ display:flex; gap:22px; font-size:14px; } .hero .split b{ display:block; font-size:17px; }
+.delta{ display:inline-block; background:rgba(255,255,255,.18); border-radius:999px; padding:3px 10px; font-weight:700; font-size:14px; margin-bottom:12px; }
+.note{ color:var(--muted); font-size:13px; line-height:1.45; }
+.kv{ display:grid; grid-template-columns:auto 1fr; gap:8px 14px; font-size:15px; }
+.kv dt{ color:var(--muted); } .kv dd{ margin:0; text-align:right; }
+/* detail sheet */
+.scrim{ position:fixed; inset:0; background:rgba(0,0,0,.38); opacity:0; pointer-events:none; transition:opacity .25s; z-index:40; }
+.scrim.open{ opacity:1; pointer-events:auto; }
+.sheet{ position:fixed; left:0; right:0; bottom:0; max-width:760px; margin:0 auto; height:calc(100% - 44px - env(safe-area-inset-top,0px)); background:var(--bg);
+  border-radius:14px 14px 0 0; transform:translateY(105%); transition:transform .32s cubic-bezier(.2,.8,.2,1); z-index:41; display:flex; flex-direction:column; box-shadow:0 -10px 40px rgba(0,0,0,.25); }
+.sheet.open{ transform:translateY(0); }
+.sheet .grab{ padding:8px 0 4px; display:flex; justify-content:center; cursor:grab; touch-action:none; flex:none; }
+.sheet .grab span{ width:38px; height:5px; border-radius:3px; background:var(--line); }
+.sheet-top{ display:flex; justify-content:flex-end; padding:0 16px; flex:none; touch-action:none; }
+.sheet-top button{ border:0; background:none; color:var(--brass); font-weight:600; font-size:17px; cursor:pointer; padding:4px 0; }
+.sheet-body{ overscroll-behavior:contain; overflow-y:auto; padding:4px 16px calc(30px + env(safe-area-inset-bottom,0px)); flex:1; }
+.sheet-hero{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+.detail-head{ display:flex; gap:16px; align-items:flex-start; margin:4px 0 14px; }
+.detail-head .art{ width:128px; height:128px; border-radius:6px; box-shadow:var(--shadow); } .detail-head .art .art-t{ font-size:12px; } .detail-head .art .art-a{ font-size:9px; }
+.detail-head .dh-text{ min-width:0; flex:1; } .detail-head h2{ font-size:21px; margin:2px 0 2px; line-height:1.2; } .detail-head p{ margin:0 0 6px; color:var(--muted); }
+.detail-head .meta-line{ font-size:13px; color:var(--muted); margin:0 0 10px; } .detail-head .btn{ padding:8px 14px; font-size:14px; }
+.facts{ display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin:0; }
+.facts + .cmp{ margin-top:8px; }
+.facts div{ min-width:0; } .facts dt{ color:var(--muted); font-size:12.5px; } .facts dd{ margin:1px 0 0; font-size:15px; overflow-wrap:anywhere; }
+.sheet-hero .art{ width:240px; height:240px; border-radius:6px; box-shadow:var(--shadow); margin:6px 0 16px; } .sheet-hero .art .art-t{ font-size:22px; } .sheet-hero .art .art-a{ font-size:12px; }
+.sheet-hero h2{ font-size:24px; margin:0; } .sheet-hero p{ margin:4px 0 0; color:var(--muted); }
+.tags{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:12px 0 4px; }
+.tag{ background:var(--brass-soft); color:var(--brass); border-radius:999px; padding:4px 10px; font-size:13px; font-weight:600; }
+.price-pair{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.price-pair div{ background:var(--surface-2); border-radius:10px; padding:10px; }
+.price-pair small{ color:var(--muted); font-size:12.5px; display:block; } .price-pair b{ font-size:18px; }
+.cmp{ margin-top:10px; font-size:14px; font-weight:600; } .cmp.up{ color:var(--good); } .cmp.down{ color:var(--bad); }
+.side-h{ font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 6px; letter-spacing:.3px; }
+.track{ display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:15px; }
+.track:first-of-type{ border-top:0; }
+.track .n{ color:var(--muted); width:20px; flex:none; text-align:right; } .track .t{ flex:1; min-width:0; }
+.track .line{ display:flex; align-items:baseline; gap:10px; min-width:0; }
+.track .tn{ flex:0 1 auto; min-width:0; } .track .s{ flex:1 1 0; min-width:60px; color:var(--muted); font-size:13px; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.track .warn{ display:block; color:var(--brass); font-size:12.5px; margin-top:2px; }
+.link-btn{ display:block; text-align:center; text-decoration:none; color:var(--brass); font-weight:600; padding:12px; background:var(--surface); border-radius:12px; margin-top:4px; }
+/* tab bar */
+.tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--bar); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+  border-top:1px solid var(--line); padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px)); }
+.tabbar nav{ max-width:760px; margin:0 auto; display:flex; }
+.tabbar button{ flex:1; border:0; background:none; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; font-weight:500; color:var(--muted); cursor:pointer; padding:2px 0; }
+.tabbar button svg{ width:25px; height:25px; } .tabbar button.on{ color:var(--brass); }
+/* settings list */
+.ios-list{ background:var(--surface); border-radius:12px; overflow:hidden; margin-bottom:22px; }
+.ios-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; min-height:46px; }
+.ios-row+.ios-row{ border-top:1px solid var(--line); }
+.ios-row .l{ flex:1; min-width:0; } .ios-row .l small{ display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+.ios-row.field{ display:grid; grid-template-columns:150px 1fr; gap:10px; }
+.ios-row.field label{ color:var(--muted); font-size:14px; }
+.ios-row.field input{ border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--surface-2); color:var(--text); font-size:16px; min-width:0; width:100%; }
+.ios-row label.l{ cursor:pointer; }
+#listen-sync-state.bad{ color:var(--bad); }
+.ios-row input[type=number]{ width:90px; text-align:right; border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:var(--surface-2); color:var(--text); font-size:16px; }
+.list-head{ color:var(--muted); font-size:13px; margin:0 4px 6px; text-transform:none; font-weight:600; }
+.issue{ display:flex; gap:10px; align-items:flex-start; }
+.dot{ width:9px; height:9px; border-radius:50%; margin-top:6px; flex:none; } .dot.ok{ background:var(--good); } .dot.warn{ background:#D08A1E; } .dot.info{ background:var(--muted); }
+.toast{ position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,20px); background:var(--text); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:14px;
+  display:flex; gap:12px; align-items:center; opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; z-index:60; max-width:calc(100% - 32px); }
+.toast.show{ opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+.toast button{ border:0; background:none; color:var(--brass); font-weight:700; cursor:pointer; padding:0; }
+.empty{ text-align:center; color:var(--muted); padding:40px 10px; }
+.preview-banner{ font-size:12.5px; color:var(--muted); background:var(--surface-2); border-radius:10px; padding:8px 12px; margin:10px 0 0; }
+:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+@media (min-width:700px){ .stats{ grid-template-columns:repeat(4,1fr); } }
+/* ---------- wide windows: sidebar + split view, like the Music app on iPad and Mac ---------- */
+.gallery{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:18px 16px; }
+.tile{ cursor:pointer; min-width:0; border-radius:8px; padding:6px; margin:-6px; }
+.tile .art{ width:100%; aspect-ratio:1; height:auto; border-radius:5px; box-shadow:0 4px 14px rgba(58,38,21,.16); }
+.tile .art .art-t{ font-size:13px; } .tile .art .art-a{ font-size:10px; }
+.tile .tt{ font-size:14px; font-weight:600; margin-top:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile .ta{ font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile.sel{ background:var(--brass-soft); }
+.cols{ display:block; }
+.lbl-wide{ display:none; }
+@media (min-width:700px) and (max-width:979px){ :root{ --cover:min(56vw,42vh,440px); } .flow-caption h2{ font-size:28px; } }
+@media (min-width:980px){ .flow-caption h2{ font-size:30px; } }
+@media (min-width:980px){
+  :root{ --cover:min(34vw,46vh,400px); }
+  .view{ padding:0 24px calc(90px + env(safe-area-inset-bottom,0px)); }
+  .sheet .detail-head .art{ width:140px; height:140px; }
+  .scrim{ background:rgba(0,0,0,.18); }
+  .rec-tools{ display:grid; grid-template-columns:minmax(180px,1.5fr) minmax(130px,1fr) minmax(130px,1fr) auto; gap:8px; align-items:center; margin:4px 0 6px; }
+  .rec-tools .search,.rec-tools .filters,.rec-tools .segmented{ margin:0; } .rec-tools .filters{ display:contents; }
+  .rec-tools .segmented button{ padding:7px 14px; white-space:nowrap; }
+  .rec-tools .filters select{ font-size:14px; padding-right:28px; text-overflow:ellipsis; }
+  .large-title{ font-size:30px; margin-top:16px; }
+  .flow{ margin:0; padding-top:24px; } .flow-caption{ min-height:0; }
+  .cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:0 18px; align-items:start; }
+  .lbl-wide{ display:inline; } .lbl-narrow{ display:none; }
+  .flow-card{ margin:0 calc(var(--cover) * 0.015); }
+  .flow-pad{ width:calc(50% - var(--cover) / 2 - var(--cover) * 0.015); }
+  #v-records{ transition:padding-right .32s cubic-bezier(.2,.8,.2,1); }
+  body.panel-open #v-records.active{ padding-right:min(460px,92vw); }
+  .sheet{ left:auto; right:0; top:0; bottom:0; width:min(460px,92vw); max-width:none; margin:0; height:100%; border-radius:0; transform:translateX(105%); box-shadow:-10px 0 40px rgba(0,0,0,.22); }
+  .sheet.open{ transform:none; } .sheet .grab{ display:none; } .sheet-top{ padding-top:calc(12px + env(safe-area-inset-top,0px)); }
 }
+@media (min-width:1366px){
+  :root{ --cover:min(30vw,48vh,420px); }
+  #app{ display:grid; grid-template-columns:220px 1fr; height:100%; }
+  .tabbar{ display:none; }
+  .view{ padding:0 28px 40px; }
+  .side-nav{ display:flex; flex-direction:column; gap:2px; padding:22px 12px; background:var(--surface-2); border-right:1px solid var(--line); overflow-y:auto; }
+  .side-nav .brand{ font-size:21px; font-weight:800; padding:4px 12px 18px; } .side-nav .brand span{ color:var(--brass); }
+  .side-nav button{ display:flex; align-items:center; gap:12px; border:0; background:none; padding:9px 12px; border-radius:9px; font-size:15px; font-weight:500; cursor:pointer; text-align:left; color:var(--text); }
+  .side-nav button svg{ width:22px; height:22px; color:var(--brass); flex:none; }
+  .side-nav button.on{ background:var(--brass); color:#fff; } .side-nav button.on svg{ color:#fff; }
+  .side-nav .foot{ margin-top:auto; color:var(--muted); font-size:12.5px; padding:12px; }
+}
+
+@media (prefers-reduced-motion:reduce){ .flow-card,.sheet,.scrim,.toast{ transition:none; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <div class="header-title-row">
-      <h1><span class="brand-vinyl">Vinyl</span> <span class="brand-collection">Collection</span></h1>
-      <button id="refresh-btn" type="button" aria-label="Refresh collection" title="Refresh collection">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18.1 6.3L20 12M4 12l1.9 5.7A7 7 0 0 0 18.4 15"/></svg>
-        <span>Refresh</span>
-      </button>
-      <button id="settings-btn" type="button" aria-label="Settings" title="Settings">⚙</button>
+  <nav class="side-nav" aria-label="Sections">
+    <div class="brand">Vinyl <span>Collection</span></div>
+    <button data-tab="records" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>Records</button>
+  <button data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary</button>
+  <button data-tab="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 5h10M7 9h10M11 9c3 0 5 1.5 5 4s-2 4-5 4H8l7 4"/></svg>Value</button>
+  <button data-tab="plays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Listening</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button>
+    <div class="foot" id="side-foot"></div>
+  </nav>
+  <section class="view" id="v-records" aria-label="Records">
+   <div class="rec-main">
+    <div class="title-row"><div class="large-title">Records</div><span id="rec-count"></span></div>
+    <div class="rec-tools">
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Artist, album, song, catalog no." autocomplete="off" aria-label="Search records"></div>
+    <div class="filters"><select id="f-cat" aria-label="Category"></select><select id="f-own" aria-label="New or pre-owned"><option value="">New &amp; Pre-owned</option><option value="New">New</option><option value="Pre-Owned">Pre-owned</option></select></div>
+    <div class="segmented" id="mode" role="tablist" aria-label="View"><button data-mode="flow" class="on">Cover Flow</button><button data-mode="list"><span class="lbl-narrow">List</span><span class="lbl-wide">Grid</span></button></div>
     </div>
-    <div class="search-row">
-      <span>🔍</span>
-      <input id="search-input" type="text" placeholder="Search artist, album, catalog number…">
-    </div>
-    <div style="display:flex; gap:8px;">
-      <select id="category-select" style="flex:1;"><option value="">All Categories</option></select>
-      <select id="ownership-select" style="flex:1;">
-        <option value="">New &amp; Pre-Owned</option>
-        <option value="New">New</option>
-        <option value="Pre-Owned">Pre-Owned</option>
-      </select>
-    </div>
-  </header>
-
-  <div class="tabs">
-    <div class="tab" data-view="list">List</div>
-    <div class="tab active" data-view="coverflow">Cover Flow</div>
-    <div class="tab" data-view="summary">Summary</div>
-    <div class="tab" data-view="value">Value</div>
-    <div class="tab" data-view="plays">Plays</div>
-  </div>
-
-  <main>
-    <div id="list-view"></div>
-    <div id="coverflow-view">
-      <div class="cf-scroll" id="cf-scroll"></div>
-      <div class="cf-caption" id="cf-caption"></div>
-    </div>
-    <div id="summary-view"></div>
-    <div id="value-view"></div>
-    <div id="plays-view"></div>
-  </main>
-
-  <div id="status-bar">
-    <span id="status-text">Loading…</span>
-  </div>
+    <div id="records-body"><div id="flow-box"></div><div id="list-box" hidden></div></div>
+   </div>
+   <aside class="pane" id="pane" aria-label="Selected record"></aside>
+  </section>
+  <section class="view" id="v-summary" aria-label="Summary"></section>
+  <section class="view" id="v-value" aria-label="Value"></section>
+  <section class="view" id="v-plays" aria-label="Listening"></section>
+  <section class="view" id="v-settings" aria-label="Settings"></section>
 </div>
 
-<div id="settings-overlay" role="dialog" aria-modal="true" aria-label="Settings">
-  <div class="settings-panel">
-    <div class="settings-heading">
-      <strong>Settings</strong>
-      <button id="settings-close" type="button">Done</button>
-    </div>
-    <section class="settings-section">
-      <h2>Currency</h2>
-      <label for="settings-fx-rate">INR per $1</label>
-      <div class="settings-rate-row">
-        <input type="number" id="settings-fx-rate" min="0.01" step="0.01" inputmode="decimal" />
-        <button id="settings-save" type="button">Save rate</button>
-      </div>
-      <div id="settings-fx-state" class="sync-note" role="status" aria-live="polite"></div>
-    </section>
-    <section class="settings-section">
-      <h2>Offline covers</h2>
-      <button id="offline-save-covers" type="button">Save all covers offline</button>
-      <div id="offline-progress" class="sync-note" role="status" aria-live="polite"></div>
-    </section>
-    <section class="settings-section">
-      <h2>Listening history · GitHub</h2>
-      <label for="listen-gh-owner">GitHub username</label>
-      <input id="listen-gh-owner" autocomplete="off" autocapitalize="off" placeholder="Username" />
-      <label for="listen-gh-repo">Private repository</label>
-      <input id="listen-gh-repo" autocomplete="off" autocapitalize="off" placeholder="vinyl-listening-history" />
-      <label for="listen-gh-token">Access token</label>
-      <input id="listen-gh-token" type="password" autocomplete="off" autocapitalize="off" placeholder="GitHub token" />
-      <label class="settings-check" for="listen-remember-token">
-        <input id="listen-remember-token" type="checkbox" />
-        <span>Remember token on this iPhone</span>
-      </label>
-      <div class="settings-help">Only use a token restricted to this private repository. Remembering it stores it on this device.</div>
-      <button id="listen-sync" type="button">Save &amp; sync listening history</button>
-      <div id="listen-sync-state" class="sync-note" role="status" aria-live="polite"></div>
-      <div class="settings-actions">
-        <button id="listen-backup-export" type="button">Export backup</button>
-        <button id="listen-backup-import" type="button">Restore backup</button>
-        <input id="listen-backup-file" type="file" accept="application/json,.json" style="display:none" />
-      </div>
-    </section>
-  </div>
-</div>
+<div class="tabbar"><nav>
+  <button data-tab="records" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg>Records</button>
+  <button data-tab="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary</button>
+  <button data-tab="value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 5h10M7 9h10M11 9c3 0 5 1.5 5 4s-2 4-5 4H8l7 4"/></svg>Value</button>
+  <button data-tab="plays"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Listening</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button>
+</nav></div>
 
-<div id="detail-overlay">
-  <div id="detail-sheet"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Record details">
+  <div class="grab" id="grab"><span></span></div>
+  <div class="sheet-top" id="sheet-top"><button id="sheet-done" type="button">Done</button></div>
+  <div class="sheet-body" id="sheet-body"></div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button id="toast-action" hidden></button></div>
 
+<script>window.VINYL_CFG={listenDB:'vinyl-listening-v1',sync:true,prefix:'vinyl-',fxKey:'vinyl-fx-rate',themeKey:'vinyl-theme',main:true};</script>
 <script>
-const DATA_URL = './collection.json';
-let records = [];
-let currentView = 'coverflow';
-let playEvents = []; // The local IndexedDB copy is the offline-first source.
-// Approximate conversion is display-only, separate from original purchase amounts.
-const DEFAULT_INR_PER_USD = 95; // Approx. Nov 3, 2026; manually adjustable.
-let inrPerUSD = Number(localStorage.getItem('vinyl-fx-rate')) || DEFAULT_INR_PER_USD;
-if (!(inrPerUSD > 0)) inrPerUSD = DEFAULT_INR_PER_USD;
-function currencyAmount(amount, code) {
-  return new Intl.NumberFormat(code === 'USD' ? 'en-US' : 'en-IN', {
-    style: 'currency', currency: code, maximumFractionDigits: 0, minimumFractionDigits: 0
-  }).format(amount);
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// The preview and the main app share this code. The preview keeps its own storage, so its test plays
+// can never mix with the real listening history (vinyl-listening-v1), and it does not sync.
+const CFG=Object.assign({listenDB:'vinyl-listening-preview',sync:false,prefix:'vinylPreview.',fxKey:'vinylPreview.fx',themeKey:'vinylPreview.theme',main:false},window.VINYL_CFG||{});
+const store={get(k,d){try{const v=localStorage.getItem(CFG.prefix+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+             set(k,v){try{localStorage.setItem(CFG.prefix+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- data, tidied for display only (the file itself is not changed) ---------- */
+let RAW=[];
+function sideInfo(raw){
+  const s=String(raw||'').trim(); if(!s) return {disc:null,side:''};
+  const low=s.toLowerCase(), words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
+  const asNum=v=>words[v]||Number(v);
+  let disc=null, m=low.match(/\b(?:lp|record|disc|disk|vinyl|vol\.?)\s*[-#.]?\s*(\d+|one|two|three|four|five|six|seven|eight)\b/);
+  if(m) disc=asNum(m[1]);
+  let side=null, sm=low.match(/\bside\s*[-:.]?\s*([a-h]|\d+|one|two|three|four|five|six|seven|eight)\b/);
+  if(sm) side=sm[1];
+  else { const rest=low.replace(/\b(?:lp|record|disc|disk|vinyl)\s*[-#.]?\s*(\d+|one|two|three|four|five|six|seven|eight)/,' ').replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+         side=rest.length?rest[rest.length-1]:null; }
+  let letter='';
+  if(side){ if(/^[a-h]$/.test(side)) letter=side.toUpperCase(); else { const n=asNum(side); if(n>=1&&n<=8) letter='ABCDEFGH'[n-1]; } }
+  return {disc, side:letter||s};
 }
-function numericPrice(r) {
-  const raw = r.pricePaid;
-  if (raw === undefined || raw === null || String(raw).trim() === '') return null;
-  const amount = Number(String(raw).replace(/,/g, ''));
-  return Number.isFinite(amount) && amount >= 0 ? Math.ceil(amount) : null;
+function years(text){
+  const t=String(text||'').trim(); const all=(t.match(/\b(19|20)\d{2}\b/g)||[]).map(Number);
+  if(!all.length) return {original:null,pressing:null,raw:t};
+  const original=Math.min(...all), latest=Math.max(...all);
+  const reissue=/reissu|press|remaster|vinyl|this lp/i.test(t);
+  return {original, pressing: reissue && latest!==original ? latest : null, raw:t};
 }
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.]/g,''));return isFinite(n)&&String(v??'').trim()!==''?n:null};
+function sideTracks(tracks){ const info=tracks.map(t=>sideInfo(t.side)); const discs=new Set(info.map(i=>i.disc).filter(Boolean));
+  return tracks.map((t,i)=>({...t, sideLabel: info[i].side ? (discs.size>1&&info[i].disc ? `Disc ${info[i].disc} · Side ${info[i].side}` : `Side ${info[i].side}`) : ''})); }
+const LANG_ORDER=['Hindi','Urdu','Punjabi','English','Bengali','Telugu','Tamil','Persian','Spanish','Instrumental'];
+// One language per record: the first language written (notes in brackets ignored).
+function langs(r){ const raw=String(r.language||''); if(!raw.trim())return [];
+  const main=raw.replace(/\([^)]*\)/g,' ');
+  const first=t=>{let best=null;for(const l of LANG_ORDER){const m=new RegExp('\\b'+l+'\\b','i').exec(t);if(m&&(!best||m.index<best.i))best={i:m.index,l};}return best&&best.l;};
+  const k=first(main)||first(raw); return k?[k]:[]; }
+const langText=r=>langs(r)[0]||'';
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+let records=[],byId={},songIndex={};
+function prepare(){ records=RAW.map(r=>({...r, y:years(r.year), paid:num(r.pricePaid), ask:num(r.estimatedValue),
+  sideTracks:sideTracks(r.tracks||[])}))
+  .sort((a,b)=>(a.albumTitle||'').localeCompare(b.albumTitle||''));
+  byId=Object.fromEntries(records.map(r=>[r.id,r])); songIndex={};
+  records.forEach(r=>(r.tracks||[]).forEach(t=>{const k=(t.songTitle||'').trim().toLowerCase();if(!k)return;(songIndex[k]=songIndex[k]||new Set()).add(r.id)})); }
 
-function numericCurrentValue(r) {
-  const raw = r.estimatedValue;
-  if (raw === undefined || raw === null || String(raw).trim() === '') return null;
-  const amount = Number(String(raw).replace(/,/g, ''));
-  return Number.isFinite(amount) && amount >= 0 ? amount : null;
-}
-function onlineAskComparison(r) {
-  if (r.marketPriceStatus !== 'Listed') return '';
-  const paid = numericPrice(r), ask = numericCurrentValue(r);
-  if (paid === null || ask === null || paid <= 0) return '';
-  const paidINR = paid * (r.purchaseCurrency === 'USD' ? inrPerUSD : 1);
-  const askINR = ask * (currentValueCurrency(r) === 'USD' ? inrPerUSD : 1);
-  const change = askINR - paidINR;
-  const percent = Math.abs(change / paidINR * 100);
-  if (percent < 1) return 'About the same asking price as you paid';
-  return currencyAmount(Math.abs(change), 'INR') + (change > 0 ? ' above' : ' below') + ' your purchase cost (' + Math.round(percent) + '%)';
-}
+/* ---------- settings & state ---------- */
+let fx=Number(localStorage.getItem(CFG.fxKey))||95;
+let theme=localStorage.getItem(CFG.themeKey)||'light';   // light by default; Dark / Automatic in Settings
 
-function currentValueCurrency(r) {
-  return (r.currentValueCurrency || r.purchaseCurrency) === 'USD' ? 'USD' : 'INR';
-}
-function currentValueText(r) {
-  const amount = numericCurrentValue(r);
-  if (amount === null) return 'Not entered';
-  const code = currentValueCurrency(r);
-  return code === 'USD'
-    ? currencyAmount(amount, 'USD') + ' / ' + currencyAmount(amount * inrPerUSD, 'INR')
-    : currencyAmount(amount, 'INR') + ' / ' + currencyAmount(amount / inrPerUSD, 'USD');
-}
-
-
-async function loadData() {
-  document.getElementById('status-text').textContent = 'Loading…';
-  try {
-    const res = await fetch(DATA_URL, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    records = await res.json();
-    localStorage.setItem('vinyl-cache', JSON.stringify(records));
-    const now = new Date();
-    localStorage.setItem('vinyl-cache-time', now.toISOString());
-    document.getElementById('status-text').textContent = !navigator.onLine
-      ? records.length + ' records · offline copy'
-      : records.length + ' records · updated ' + now.toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
-  } catch (e) {
-    const cached = localStorage.getItem('vinyl-cache');
-    if (cached) {
-      records = JSON.parse(cached);
-      const t = localStorage.getItem('vinyl-cache-time');
-      document.getElementById('status-text').textContent =
-        'Offline — showing data from ' + (t ? new Date(t).toLocaleDateString() : 'last sync');
-    } else {
-      document.getElementById('status-text').textContent = 'Could not load collection data.';
-    }
-  }
-  buildCategoryFilter();
-  render();
-}
-
-function buildCategoryFilter() {
-  const sel = document.getElementById('category-select');
-  const cats = [...new Set(records.map(r => r.category).filter(Boolean))].sort();
-  sel.innerHTML = '<option value="">All Categories</option>' +
-    cats.map(c => `<option value="${c}">${c}</option>`).join('');
-}
-
-function filteredRecords() {
-  const q = document.getElementById('search-input').value.trim().toLowerCase();
-  const cat = document.getElementById('category-select').value;
-  const ownership = document.getElementById('ownership-select').value;
-  return records
-    .filter(r => !cat || r.category === cat)
-    .filter(r => !ownership || r.ownership === ownership)
-    .filter(r => {
-      if (!q) return true;
-      const hay = [r.artist, r.albumTitle, r.catalogNumber, r.language].join(' ').toLowerCase();
-      return hay.includes(q);
-    })
-    .sort((a, b) => (a.albumTitle || '').localeCompare(b.albumTitle || ''));
-}
-
-function coverHtml(record, cls, placeholderCls) {
-  if (!record.photoFilename) {
-    return `<div class="${placeholderCls}">💿</div>`;
-  }
-  // Looks for the image in a photos/ folder uploaded alongside collection.json.
-  // onerror swaps in the placeholder if that specific file isn't there --
-  // e.g. you haven't uploaded every photo yet, or a filename doesn't match --
-  // rather than showing a broken image icon.
-  const src = `./Photos/${encodeURIComponent(record.photoFilename)}`;
-  return `<div class="${cls}"><img src="${src}" loading="lazy"
-    onerror="this.parentElement.outerHTML='<div class=&quot;${placeholderCls}&quot;>💿</div>'"></div>`;
-}
-
-function render() {
-  if (currentView === 'list') renderList();
-  else if (currentView === 'coverflow') renderCoverFlow();
-  else if (currentView === 'summary') renderSummary();
-  else if (currentView === 'plays') renderPlays();
-  else renderCollectionValue();
-}
-
-function renderSummary() {
-  const container = document.getElementById('summary-view');
-  if (!records.length) {
-    container.innerHTML = '<div class="empty-state">No collection records yet.</div>';
-    return;
-  }
-  const counts = {};
-  for (const r of records) {
-    const key = r.category || 'Uncategorized';
-    counts[key] = (counts[key] || 0) + 1;
-  }
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const maximum = Math.max(1, ...sorted.map(row => row[1]));
-  const newCount = records.filter(r => r.ownership === 'New').length;
-  const usedCount = records.filter(r => r.ownership === 'Pre-Owned').length;
-  container.innerHTML = `
-    <div class="summary-total">${records.length} records total</div>
-    <div class="summary-count-strip">
-      <div class="summary-count"><strong>${newCount}</strong><span>New</span></div>
-      <div class="summary-count"><strong>${usedCount}</strong><span>Pre-owned</span></div>
-      <div class="summary-count"><strong>${sorted.length}</strong><span>Categories</span></div>
-    </div>
-    <div class="summary-section-title">By Category</div>
-    ${sorted.map(([category, count]) => `
-      <div class="cat-row">
-        <div class="cat-row-top"><span>${escapeHtml(category)}</span><span>${count}</span></div>
-        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${count / maximum * 100}%"></div></div>
-      </div>
-    `).join('')}
-  `;
-}
-
-function renderCollectionValue() {
-  const container = document.getElementById('value-view');
-  if (!records.length) {
-    container.innerHTML = '<div class="empty-state">No collection records yet.</div>';
-    return;
-  }
-  const purchase = { INR: 0, USD: 0, countINR: 0, countUSD: 0 };
-  let investmentINR = 0, indicativeINR = 0, onlineCount = 0, fallbackCount = 0, missingCount = 0;
-  let listedPurchaseINR = 0, listedMarketINR = 0;
-  for (const record of records) {
-    const paid = numericPrice(record);
-    const paidCurrency = record.purchaseCurrency === 'USD' ? 'USD' : 'INR';
-    const paidINR = paid === null ? null : paid * (paidCurrency === 'USD' ? inrPerUSD : 1);
-    if (paid !== null) {
-      purchase[paidCurrency] += paid;
-      purchase[paidCurrency === 'USD' ? 'countUSD' : 'countINR']++;
-      investmentINR += paidINR;
-    }
-    const quote = record.marketPriceStatus === 'Listed' ? numericCurrentValue(record) : null;
-    if (quote !== null) {
-      const marketINR = quote * (currentValueCurrency(record) === 'USD' ? inrPerUSD : 1);
-      indicativeINR += marketINR;
-      onlineCount++;
-      if (paidINR !== null) { listedPurchaseINR += paidINR; listedMarketINR += marketINR; }
-    } else if (paidINR !== null) {
-      indicativeINR += paidINR;
-      fallbackCount++;
-    } else {
-      missingCount++;
-    }
-  }
-  const deltaINR = indicativeINR - investmentINR;
-  const deltaPct = investmentINR > 0 ? deltaINR / investmentINR * 100 : 0;
-  const positive = deltaINR >= 0;
-  // A zero online coverage phone snapshot must not be mistaken for a real market assessment.
-  const unsyncedNote = onlineCount === 0 ? `<div class="value-warning">
-    No online quotes in this phone's collection data yet. On Mac, refresh online prices, then use <strong>Sync to Phone (GitHub) → Sync Now</strong>; finally tap Refresh here.
-  </div>` : '';
-  container.innerHTML = `
-    ${unsyncedNote}
-    <div class="value-top-pair">
-      <div class="value-tile">
-        <div class="value-tile-label">Purchase price</div>
-        <div class="value-tile-amount">${currencyAmount(investmentINR, 'INR')}</div>
-        <div class="value-tile-sub">${currencyAmount(investmentINR / inrPerUSD, 'USD')}</div>
-      </div>
-      <div class="value-tile">
-        <div class="value-tile-label">CURRENT REFERENCE</div>
-        <div class="value-tile-amount">${currencyAmount(indicativeINR, 'INR')}</div>
-        <div class="value-tile-sub">${currencyAmount(indicativeINR / inrPerUSD, 'USD')}</div>
-      </div>
-    </div>
-    <div class="value-delta"><span>Difference from purchase</span>
-      <strong>${positive ? '+' : '−'}${currencyAmount(Math.abs(deltaINR), 'INR')} (${positive ? '+' : '−'}${Math.abs(deltaPct).toFixed(1)}%)</strong>
-    </div>
-    <div class="summary-card">
-      <div class="summary-card-title">Price coverage</div>
-      <div class="summary-row"><span>Online listings</span><strong>${onlineCount} records</strong></div>
-      <div class="summary-row"><span>Using purchase price</span><strong>${fallbackCount} records</strong></div>
-      ${missingCount ? `<div class="summary-row"><span>Price unavailable</span><strong>${missingCount} records</strong></div>` : ''}
-      <div class="value-mini-info">
-        Purchased in INR: ${currencyAmount(purchase.INR, 'INR')} (${purchase.countINR}) · USD: ${currencyAmount(purchase.USD, 'USD')} (${purchase.countUSD})<br>
-        ${onlineCount ? `Online quote comparison for matching records: ${currencyAmount(listedMarketINR, 'INR')} vs ${currencyAmount(listedPurchaseINR, 'INR')} paid.<br>` : ''}
-        Current reference combines live asking prices and purchase-price fallbacks. Fallbacks are not verified market listings.
-      </div>
-    </div>`;
-}
-
-function renderList() {
-  const list = document.getElementById('list-view');
-  const items = filteredRecords();
-  if (items.length === 0) {
-    list.innerHTML = '<div class="empty-state">No records match.</div>';
-    return;
-  }
-  list.innerHTML = items.map(r => `
-    <div class="record-row" data-id="${r.id}">
-      ${coverHtml(r, 'cover-thumb', 'cover-placeholder')}
-      <div class="record-meta">
-        <div class="record-title">${escapeHtml(r.albumTitle || 'Untitled')}</div>
-        <div class="record-artist">${escapeHtml(r.artist || 'Unknown Artist')}</div>
-      </div>
-      <div class="category-badge">${escapeHtml(r.category || '')}</div>
-    </div>
-  `).join('');
-  list.querySelectorAll('.record-row').forEach(el => {
-    el.addEventListener('click', () => openDetail(el.dataset.id));
-  });
-}
-
-function renderCoverFlow() {
-  const scroll = document.getElementById('cf-scroll');
-  const previousScroll = scroll.scrollLeft;
-  const items = filteredRecords();
-  scroll.innerHTML = items.map(r => `
-    <div class="cf-card" data-id="${r.id}">
-      ${coverHtml(r, 'cf-cover', 'cf-cover-placeholder')}
-      ${coverHtml(r, 'cf-reflection', 'cf-reflection-placeholder')}
-    </div>
-  `).join('');
-
-  function updateTiltAndCaption() {
-    const containerRect = scroll.getBoundingClientRect();
-    const containerCenter = containerRect.left + containerRect.width / 2;
-    let closestIdx = 0, closestDist = Infinity;
-
-    scroll.querySelectorAll('.cf-card').forEach((el, idx) => {
-      const rect = el.getBoundingClientRect();
-      const cardCenter = rect.left + rect.width / 2;
-      // Distance from this card's center to the container's center, in "card widths" --
-      // 0 = dead center, 1 = one card away, etc. This is what drives the tilt/scale,
-      // the same idea as the Mac app's Cover Flow but computed from real layout
-      // positions during scroll instead of a tracked offset value.
-      const dist = (cardCenter - containerCenter) / (window.matchMedia('(min-width: 900px)').matches ? (window.innerHeight <= 730 ? 250 : 290) : 190);
-      const clamped = Math.max(-3, Math.min(3, dist));
-      const scale = Math.max(0.6, 1 - Math.abs(clamped) * 0.18);
-      const rotation = clamped * -50;
-      const opacity = Math.abs(clamped) > 2.6 ? 0 : 1;
-      el.style.transform = `scale(${scale}) rotateY(${rotation}deg)`;
-      el.style.opacity = opacity;
-      el.style.zIndex = Math.round(10 - Math.abs(clamped));
-
-      if (Math.abs(dist) < closestDist) { closestDist = Math.abs(dist); closestIdx = idx; }
-    });
-
-    const r = items[closestIdx];
-    const caption = document.getElementById('cf-caption');
-    if (!r) { caption.innerHTML = ''; return; }
-    caption.innerHTML = `
-      <div class="cf-title">${escapeHtml(r.albumTitle || 'Untitled')}</div>
-      <div class="cf-artist">${escapeHtml(r.artist || 'Unknown Artist')}</div>
-      <div class="listen-actions"><button class="played-btn" type="button" data-play-id="${escapeHtml(r.id)}">＋ Played</button>
-        <span class="play-count">${playEvents.filter(e => e.recordId === r.id).length} plays</span></div>
-    `;
-  }
-  scroll.onscroll = () => requestAnimationFrame(updateTiltAndCaption);
-  document.getElementById('cf-caption').onclick = e => {
-    const button = e.target.closest('button[data-play-id]');
-    if (button) markPlayed(button.dataset.playId);
-  };
-  scroll.querySelectorAll('.cf-card').forEach(el => {
-    el.addEventListener('click', () => openDetail(el.dataset.id));
-  });
-  // Initial layout pass -- requestAnimationFrame so getBoundingClientRect reads
-  // positions after the browser has actually laid the cards out.
-  requestAnimationFrame(() => { scroll.scrollLeft = previousScroll; updateTiltAndCaption(); });
-}
-
-function openDetail(id) {
-  const r = records.find(x => x.id === id);
-  if (!r) return;
-  const dupIndex = {};
-  records.forEach(rec => (rec.tracks || []).forEach(t => {
-    const key = (t.songTitle || '').trim().toLowerCase();
-    if (!key) return;
-    dupIndex[key] = dupIndex[key] || [];
-    if (!dupIndex[key].includes(rec.albumTitle)) dupIndex[key].push(rec.albumTitle);
-  }));
-
-  const tracksHtml = (r.tracks || []).map(t => {
-    const key = (t.songTitle || '').trim().toLowerCase();
-    const others = (dupIndex[key] || []).filter(title => title !== r.albumTitle);
-    return `<div class="track-row">
-      ${escapeHtml(String(t.trackNumber || ''))}. ${escapeHtml(t.songTitle || '')}
-      ${others.length ? `<div class="track-warning">⚠ Also on: ${escapeHtml(others.join(', '))}</div>` : ''}
-    </div>`;
-  }).join('') || '<div class="field-label">No tracklist recorded.</div>';
-
-  document.getElementById('detail-sheet').innerHTML = `
-    <div class="sheet-close"><button onclick="closeDetail()">Close</button></div>
-    ${coverHtml(r, 'sheet-cover', 'sheet-cover')}
-    <div class="sheet-title">${escapeHtml(r.albumTitle || 'Untitled')}</div>
-    <div class="sheet-artist">${escapeHtml(r.artist || 'Unknown Artist')}</div>
-    <div class="detail-price-strip">
-      <div class="detail-price-part">
-        <div class="detail-price-label">Purchase price</div>
-        <div class="detail-price-amount">${escapeHtml(purchasePrice(r))}</div>
-      </div>
-      <div class="detail-price-part">
-        <div class="detail-price-label">${r.marketPriceStatus === 'Listed' && numericCurrentValue(r) !== null ? 'Current asking price' : 'Reference price'}</div>
-        <div class="detail-price-amount">${escapeHtml(r.marketPriceStatus === 'Listed' && numericCurrentValue(r) !== null ? currentValueText(r) : numericPrice(r) !== null ? purchasePrice(r) : '—')}</div>
-        <div class="detail-price-note">${r.marketPriceStatus === 'Listed' && numericCurrentValue(r) !== null ? 'Discogs' : 'Paid-price fallback'}</div>
-      </div>
-    </div>
-    ${r.marketPriceStatus === 'Listed' && numericCurrentValue(r) !== null && r.marketPriceSource && /^https:\/\/www\.discogs\.com\/sell\/release\/\d+$/.test(r.marketPriceSource) ? `<a class="detail-price-link" href="${escapeHtml(r.marketPriceSource)}" target="_blank" rel="noopener noreferrer">View Discogs listing</a>` : ''}
-    <div class="sheet-fields">
-      <div><div class="field-label">Music Director</div><div class="field-value">${escapeHtml(r.musicDirector || '—')}</div></div>
-      <div><div class="field-label">Year</div><div class="field-value">${escapeHtml(r.year || '—')}</div></div>
-      <div><div class="field-label">Label</div><div class="field-value">${escapeHtml(r.label || '—')}</div></div>
-      <div><div class="field-label">Catalog Number</div><div class="field-value">${escapeHtml(r.catalogNumber || '—')}</div></div>
-      <div><div class="field-label">Condition</div><div class="field-value">${escapeHtml(r.ownership || '—')}</div></div>
-      <div><div class="field-label">Category</div><div class="field-value">${escapeHtml(r.category || '—')}</div></div>
-    </div>
-    <div class="tracklist">
-      <div class="field-label" style="margin-bottom:6px;">TRACKLIST</div>
-      ${tracksHtml}
-    </div>
-  `;
-  document.getElementById('detail-overlay').style.display = 'flex';
-}
-function closeDetail() { document.getElementById('detail-overlay').style.display = 'none'; }
-
-function purchasePrice(record) {
-  const amount = numericPrice(record);
-  if (amount === null) return '—';
-  const code = record.purchaseCurrency === 'USD' ? 'USD' : 'INR';
-  return code === 'USD'
-    ? currencyAmount(amount, 'USD') + ' / ' + currencyAmount(amount * inrPerUSD, 'INR')
-    : currencyAmount(amount, 'INR') + ' / ' + currencyAmount(amount / inrPerUSD, 'USD');
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-}
-
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-    currentView = tab.dataset.view;
-    document.getElementById('list-view').style.display = currentView === 'list' ? 'block' : 'none';
-    document.getElementById('coverflow-view').style.display = currentView === 'coverflow' ? 'flex' : 'none';
-    document.getElementById('summary-view').style.display = currentView === 'summary' ? 'block' : 'none';
-    document.getElementById('value-view').style.display = currentView === 'value' ? 'block' : 'none';
-    document.getElementById('plays-view').style.display = currentView === 'plays' ? 'block' : 'none';
-    render();
-  });
-});
-
-document.getElementById('search-input').addEventListener('input', render);
-document.getElementById('category-select').addEventListener('change', render);
-document.getElementById('ownership-select').addEventListener('change', render);
-document.getElementById('refresh-btn').addEventListener('click', loadData);
-document.getElementById('settings-btn').addEventListener('click', () => {
-  document.getElementById('settings-fx-rate').value = String(inrPerUSD);
-  initListeningSettings();
-  const settingsPage = document.getElementById('settings-overlay');
-  settingsPage.style.display = 'flex';
-  settingsPage.scrollTop = 0;
-});
-function closeSettings() { document.getElementById('settings-overlay').style.display = 'none'; }
-document.getElementById('settings-close').addEventListener('click', closeSettings);
-document.getElementById('settings-overlay').addEventListener('click', e => {
-  if (e.target.id === 'settings-overlay') closeSettings();
-});
-document.getElementById('settings-save').addEventListener('click', () => {
-  const rate = Number(document.getElementById('settings-fx-rate').value);
-  if (!Number.isFinite(rate) || rate <= 0) { alert('Enter a valid rate greater than zero.'); return; }
-  inrPerUSD = rate;
-  localStorage.setItem('vinyl-fx-rate', String(rate));
-  document.getElementById('settings-fx-state').textContent = 'Saved';
-  render();
-});
-
-document.getElementById('detail-overlay').addEventListener('click', e => {
-  if (e.target.id === 'detail-overlay') closeDetail();
-});
-// Mac-style keyboard dismissal on desktop Chrome. Don't navigate away from the page.
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('detail-overlay').style.display === 'flex') {
-    e.preventDefault();
-    closeDetail();
-  }
-});
-
-// Network-first page/data updates with offline fallback are handled by sw.js.
-// Listen events and the restricted GitHub token remain outside the service-worker cache.
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
-    .then(reg => {
-      reg.update().catch(() => {});
-      // Existing installations take control on reload; prompt quietly if an update is ready.
-      reg.addEventListener('updatefound', () => {
-        const worker = reg.installing;
-        if (!worker) return;
-        worker.addEventListener('statechange', () => {
-          if (worker.state === 'activated' && navigator.serviceWorker.controller) {
-            const status = document.getElementById('offline-progress');
-            if (status) status.textContent = 'Offline app updated. The latest version will be used next time you open it.';
-          }
-        });
-      });
-    })
-    .catch(error => console.warn('Offline support unavailable:', error));
-}
-
-// User-controlled full cover download. Normal browsing caches covers automatically.
-// This never touches GitHub tokens, listening data, or the collection itself.
-async function saveCoversOffline() {
-  const button = document.getElementById('offline-save-covers');
-  const progress = document.getElementById('offline-progress');
-  if (!('caches' in window)) { progress.textContent = 'This browser does not support offline cover caching.'; return; }
-  if (!navigator.onLine) { progress.textContent = 'Connect to the internet to save covers first.'; return; }
-  const filenames = [...new Set(records.map(r => r.photoFilename).filter(Boolean))];
-  button.disabled = true;
-  let downloaded = 0, unavailable = 0;
-  try {
-    const cache = await caches.open('vinyl-covers-v1');
-    let cursor = 0;
-    async function worker() {
-      while (cursor < filenames.length) {
-        const name = filenames[cursor++];
-        const url = new URL('./Photos/' + encodeURIComponent(name), location.href).href;
-        try {
-          if (!(await cache.match(url))) {
-            const response = await fetch(url, {cache:'no-store'});
-            if (!response.ok || response.type === 'opaque') throw new Error('Cover unavailable');
-            await cache.put(url, response.clone());
-          }
-          downloaded++;
-        } catch (_) { unavailable++; }
-        progress.textContent = 'Saved ' + downloaded + ' of ' + filenames.length + ' covers' + (unavailable ? ' · ' + unavailable + ' unavailable' : '');
-      }
-    }
-    await Promise.all([worker(),worker(),worker()]);
-    progress.textContent = 'Offline covers ready: ' + downloaded + ' saved' + (unavailable ? ', ' + unavailable + ' unavailable' : '') + '.';
-  } catch (error) {
-    progress.textContent = 'Could not finish saving covers: ' + error.message + '. Previously saved covers remain available.';
-  } finally { button.disabled = false; }
-}
-document.getElementById('offline-save-covers').addEventListener('click', saveCoversOffline);
-
-// --- Listening events, stored independently of collection.json. ---
-const LISTEN_DB = 'vinyl-listening-v1';
-const LISTEN_FILE = 'listening-history.json';
-let listeningDBPromise;
-let listeningSyncRunning = false;
-let listeningResyncNeeded = false;
-let listenFilter = 'recent';
-let lastPlayedEvent = null;
-const listenSettings = {
+/* ---------- listening history: the same storage, sync file and merge rules as the current app ---------- */
+const LISTEN_DB=CFG.listenDB, LISTEN_FILE='listening-history.json';
+const listenSettings={
   owner: localStorage.getItem('vinyl-listen-owner') || '',
   repo: localStorage.getItem('vinyl-listen-repo') || '',
   token: localStorage.getItem('vinyl-listen-token') || sessionStorage.getItem('vinyl-listen-token') || ''
 };
-function openListeningDB() {
-  if (!listeningDBPromise) listeningDBPromise = new Promise((resolve, reject) => {
-    const request = indexedDB.open(LISTEN_DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('events', {keyPath:'id'});
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+let playEvents=[], lastPlayedEvent=null, listeningSyncRunning=false, listeningResyncNeeded=false, listeningDBPromise;
+function openListeningDB(){
+  if(!listeningDBPromise) listeningDBPromise=new Promise((resolve,reject)=>{
+    const request=indexedDB.open(LISTEN_DB,1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('events',{keyPath:'id'});
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
   });
   return listeningDBPromise;
 }
-async function eventTransaction(mode, callback) {
-  const db = await openListeningDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('events', mode);
-    const store = tx.objectStore('events');
-    const req = callback(store);
-    tx.oncomplete = () => resolve(req?.result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+async function eventTransaction(mode,callback){
+  const db=await openListeningDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('events',mode); const store=tx.objectStore('events'); const req=callback(store);
+    tx.oncomplete=()=>resolve(req?.result); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error);
   });
 }
-async function reloadPlayEvents() {
-  playEvents = await eventTransaction('readonly', store => store.getAll());
-  playEvents.sort((a,b) => b.playedAt.localeCompare(a.playedAt));
-}
-function playTombstones() {
-  try { return JSON.parse(localStorage.getItem('vinyl-listen-removed') || '[]'); }
-  catch { return []; }
-}
-function saveTombstones(ids) { localStorage.setItem('vinyl-listen-removed', JSON.stringify([...new Set(ids)])); }
-async function markPlayed(recordId) {
-  if (!records.some(r => r.id === recordId)) return;
-  const entry = {id: crypto.randomUUID(), recordId, playedAt:new Date().toISOString()};
-  await eventTransaction('readwrite', store => store.put(entry));
-  lastPlayedEvent = entry;
-  await reloadPlayEvents();
-  if (currentView === 'coverflow') renderCoverFlow();
-  if (currentView === 'plays') renderPlays();
-  const r = records.find(x => x.id === recordId);
-  document.getElementById('status-text').innerHTML = `Saved play for ${escapeHtml(r.albumTitle || 'Record')} · <button type="button" id="undo-last-play" style="border:0;background:none;color:var(--brass);font:inherit;text-decoration:underline">Undo</button>`;
-  document.getElementById('undo-last-play').onclick = undoLastPlay;
-  if (listenSettings.token) syncListeningHistory(false);
-}
-async function undoLastPlay() {
-  if (!lastPlayedEvent) return;
-  const id = lastPlayedEvent.id;
-  lastPlayedEvent = null;
-  await eventTransaction('readwrite', store => store.delete(id));
-  saveTombstones([...playTombstones(),id]);
-  await reloadPlayEvents();
-  document.getElementById('status-text').textContent = 'Play removed';
-  render();
-  if (listenSettings.token) syncListeningHistory(false);
-}
-function localTime(iso) { return new Date(iso).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
-function playCount(id) { return playEvents.filter(e=>e.recordId===id).length; }
-function playRowHtml(r, note, suffix='') { return `<div class="play-row"><div class="play-row-info">${coverHtml(r, 'play-cover', 'play-cover-placeholder')}<div class="play-row-text"><div class="play-row-title">${escapeHtml(r.albumTitle || 'Untitled')}</div><div class="play-row-note">${escapeHtml(note)}</div></div></div><button type="button" class="plays-button" data-play-id="${escapeHtml(r.id)}">＋ Played</button></div>`; }
-function renderPlays() {
-  const el = document.getElementById('plays-view');
-  const seenIds = new Set(playEvents.map(e=>e.recordId));
-  const counts = [...seenIds].map(id=>({id,count:playCount(id)})).sort((a,b)=>b.count-a.count);
-  const filters = [['recent','Recently played'],['never','Never played'],['random','Random pick'],['top','Most played']];
-  let content = '';
-  if (listenFilter === 'recent') {
-    content = playEvents.slice(0,50).map(e=> {const r=records.find(x=>x.id===e.recordId);return r? playRowHtml(r,localTime(e.playedAt)+' · '+playCount(r.id)+' total plays') : ''}).join('');
-  } else if (listenFilter === 'never') {
-    content = records.filter(r=>!seenIds.has(r.id)).sort((a,b)=>(a.albumTitle||'').localeCompare(b.albumTitle||'')).map(r=>playRowHtml(r,'Not played since tracking started')).join('');
-  } else if (listenFilter === 'random') {
-    const r = records.find(x=>x.id===randomPickId) || records[0];
-    content = r ? playRowHtml(r, playCount(r.id)+' plays')+'<button class="plays-button" id="pick-another" style="margin-top:15px">Pick another</button>' : '';
-  } else {
-    content = counts.map(o=>{const r=records.find(x=>x.id===o.id); return r? playRowHtml(r,o.count+' plays') : ''}).join('');
-  }
-  el.innerHTML = `<div class="play-summary"><strong>${playEvents.length}</strong> plays · <strong>${seenIds.size}</strong> records played · <strong>${Math.max(0,records.length-seenIds.size)}</strong> not played</div>
-    <div class="play-controls">${filters.map(([id,label])=>`<button data-filter="${id}" class="${listenFilter===id?'selected':''}">${label}</button>`).join('')}</div>
-    ${content || '<div class="empty-state">No plays recorded yet.</div>'}
-    `;
-  el.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{listenFilter=b.dataset.filter; if(listenFilter==='random') chooseRandom();renderPlays();});
-  el.querySelectorAll('[data-play-id]').forEach(b=>b.onclick=()=>markPlayed(b.dataset.playId));
-  const next=el.querySelector('#pick-another'); if(next) next.onclick=()=>{chooseRandom();renderPlays();};
-}
-let randomPickId = '';
-function chooseRandom() { if(records.length) randomPickId=records[Math.floor(Math.random()*records.length)].id; }
-function initListeningSettings() {
-  document.getElementById('listen-gh-owner').value = listenSettings.owner;
-  document.getElementById('listen-gh-repo').value = listenSettings.repo;
-  document.getElementById('listen-gh-token').value = listenSettings.token;
-  document.getElementById('listen-remember-token').checked = Boolean(localStorage.getItem('vinyl-listen-token'));
-}
-function listenStatus(message, error=false) {
-  const el=document.getElementById('listen-sync-state');
-  el.textContent=message; el.classList.toggle('error',error);
-  if(error) document.getElementById('status-text').textContent = 'Listening sync: '+message;
-}
-function saveListeningSettings() {
-  const owner = document.getElementById('listen-gh-owner').value.trim();
-  const repo = document.getElementById('listen-gh-repo').value.trim();
-  const token = document.getElementById('listen-gh-token').value.trim();
-  if (!/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9_.-]{1,100}$/.test(repo)) { listenStatus('Enter a valid GitHub username and repository.',true);return false; }
-  listenSettings.owner=owner;listenSettings.repo=repo;listenSettings.token=token;
-  localStorage.setItem('vinyl-listen-owner',owner);localStorage.setItem('vinyl-listen-repo',repo);
-  if(document.getElementById('listen-remember-token').checked) {
-    localStorage.setItem('vinyl-listen-token',token);sessionStorage.removeItem('vinyl-listen-token');
-  } else {
-    localStorage.removeItem('vinyl-listen-token');sessionStorage.setItem('vinyl-listen-token',token);
-  }
+async function reloadPlayEvents(){ playEvents=await eventTransaction('readonly',store=>store.getAll()); playEvents.sort((a,b)=>b.playedAt.localeCompare(a.playedAt)); }
+function playTombstones(){ try{ return JSON.parse(localStorage.getItem(CFG.sync?'vinyl-listen-removed':CFG.prefix+'removed')||'[]'); }catch{ return []; } }
+function saveTombstones(ids){ localStorage.setItem(CFG.sync?'vinyl-listen-removed':CFG.prefix+'removed',JSON.stringify([...new Set(ids)])); }
+function listenStatus(message,error=false){ const el=document.getElementById('listen-sync-state'); if(el){el.textContent=message;el.classList.toggle('bad',error);} if(error)toast('Listening sync: '+message); }
+function saveListeningSettings(){
+  const owner=$('#listen-gh-owner').value.trim(), repo=$('#listen-gh-repo').value.trim(), token=$('#listen-gh-token').value.trim();
+  if(!/^[A-Za-z0-9-]{1,39}$/.test(owner)||!/^[A-Za-z0-9_.-]{1,100}$/.test(repo)){ listenStatus('Enter a valid GitHub username and repository.',true); return false; }
+  listenSettings.owner=owner; listenSettings.repo=repo; listenSettings.token=token;
+  localStorage.setItem('vinyl-listen-owner',owner); localStorage.setItem('vinyl-listen-repo',repo);
+  if($('#listen-remember-token').checked){ localStorage.setItem('vinyl-listen-token',token); sessionStorage.removeItem('vinyl-listen-token'); }
+  else { localStorage.removeItem('vinyl-listen-token'); sessionStorage.setItem('vinyl-listen-token',token); }
   return true;
 }
-function githubHeaders() {return {'Accept':'application/vnd.github+json','Authorization':'Bearer '+listenSettings.token,'X-GitHub-Api-Version':'2022-11-28'};}
-function encodeBase64UTF8(value) {
-  const bytes = new TextEncoder().encode(value);
-  let str='';for(let i=0;i<bytes.length;i+=8192) str+=String.fromCharCode(...bytes.subarray(i,i+8192));
-  return btoa(str);
-}
-function decodeBase64UTF8(value) {
-  const raw=atob(value.replace(/\s/g,''));
-  const bytes=Uint8Array.from(raw, c=>c.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
-function validatedEvents(input) {
-  if(!Array.isArray(input)) throw new Error('Invalid GitHub history format');
-  return input.filter(e=>e && typeof e.id==='string' && typeof e.recordId==='string' && typeof e.playedAt==='string' && !isNaN(Date.parse(e.playedAt)));
-}
-function historyUrl() { return `https://api.github.com/repos/${encodeURIComponent(listenSettings.owner)}/${encodeURIComponent(listenSettings.repo)}/contents/${LISTEN_FILE}`; }
-async function syncListeningHistory(showAlert=false) {
-  if(listeningSyncRunning){listeningResyncNeeded=true;return;}
-  if(!listenSettings.owner || !listenSettings.repo || !listenSettings.token){
-    if(showAlert) alert('Open Settings and enter a private GitHub repository and its restricted token first.');
-    return;
-  }
-  if(!navigator.onLine){listenStatus('Offline. Plays saved locally; sync when online.');return;}
+function githubHeaders(){ return {'Accept':'application/vnd.github+json','Authorization':'Bearer '+listenSettings.token,'X-GitHub-Api-Version':'2022-11-28'}; }
+function encodeBase64UTF8(value){ const bytes=new TextEncoder().encode(value); let str=''; for(let i=0;i<bytes.length;i+=8192) str+=String.fromCharCode(...bytes.subarray(i,i+8192)); return btoa(str); }
+function decodeBase64UTF8(value){ const raw=atob(value.replace(/\s/g,'')); return new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0))); }
+function validatedEvents(input){ if(!Array.isArray(input)) throw new Error('Invalid GitHub history format'); return input.filter(e=>e&&typeof e.id==='string'&&typeof e.recordId==='string'&&typeof e.playedAt==='string'&&!isNaN(Date.parse(e.playedAt))); }
+function historyUrl(){ return `https://api.github.com/repos/${encodeURIComponent(listenSettings.owner)}/${encodeURIComponent(listenSettings.repo)}/contents/${LISTEN_FILE}`; }
+async function syncListeningHistory(showResult=false){
+  if(!CFG.sync) return;
+  if(listeningSyncRunning){ listeningResyncNeeded=true; return; }
+  if(!listenSettings.owner||!listenSettings.repo||!listenSettings.token){ if(showResult) listenStatus('Enter your private repository and its token first.',true); return; }
+  if(!navigator.onLine){ listenStatus('Offline. Plays are saved on this device; they sync when you are online.'); return; }
   listeningSyncRunning=true;
-  try {
-    // Optimistic concurrency: reread SHA and merge before each write; retry conflict.
-    for(let attempt=0;attempt<4;attempt++) {
+  try{
+    // Optimistic concurrency: re-read the file and merge before each write; retry on conflict.
+    for(let attempt=0;attempt<4;attempt++){
       const get=await fetch(historyUrl()+'?ts='+Date.now(),{headers:githubHeaders(),cache:'no-store'});
       let remote={events:[],deletedIds:[]},sha=null;
-      if(get.ok){
-        const file=await get.json();sha=file.sha;
-        remote=JSON.parse(decodeBase64UTF8(file.content));
-      } else if(get.status!==404) throw new Error('Read failed (HTTP '+get.status+')');
-      else if(attempt===0) { /* A 404 may mean a new history file; PUT will validate access. */ }
+      if(get.ok){ const file=await get.json(); sha=file.sha; remote=JSON.parse(decodeBase64UTF8(file.content)); }
+      else if(get.status!==404) throw new Error('Read failed (HTTP '+get.status+')');
       const remoteEvents=validatedEvents(remote.events||[]);
-      const removed=[...new Set([...(remote.deletedIds||[]),...playTombstones()])];
-      const removedSet=new Set(removed);
+      const removed=[...new Set([...(remote.deletedIds||[]),...playTombstones()])]; const removedSet=new Set(removed);
       const merged=new Map([...remoteEvents,...playEvents].filter(e=>!removedSet.has(e.id)).map(e=>[e.id,e]));
       const mergedEvents=[...merged.values()].sort((a,b)=>a.playedAt.localeCompare(b.playedAt));
       const content=encodeBase64UTF8(JSON.stringify({version:1,events:mergedEvents,deletedIds:removed},null,2)+'\n');
-      const body={message:'Update vinyl listening history',content}; if(sha)body.sha=sha;
+      const body={message:'Update vinyl listening history',content}; if(sha) body.sha=sha;
       const put=await fetch(historyUrl(),{method:'PUT',headers:{...githubHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-      if(put.status===409 || put.status===422 && attempt<3) continue;
+      if(put.status===409||put.status===422&&attempt<3) continue;
       if(!put.ok) throw new Error('Write failed (HTTP '+put.status+'). Check repository name, token permissions and branch.');
-      // Merge the remote records into local storage. Local new taps are not overwritten.
       for(const e of remoteEvents) if(!removedSet.has(e.id)) await eventTransaction('readwrite',store=>store.put(e));
       for(const id of removed) await eventTransaction('readwrite',store=>store.delete(id));
-      saveTombstones(removed);
-      await reloadPlayEvents();
-      listenStatus('Synced '+playEvents.length+' plays with GitHub');
-      if(currentView==='plays')renderPlays();
-      if(currentView==='coverflow')renderCoverFlow();
-      if(showAlert)alert('Listening history synced successfully.');
+      saveTombstones(removed); await reloadPlayEvents();
+      listenStatus('Synced '+playEvents.length+' plays with GitHub · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+      refreshAll(); if(showResult) toast('Listening history synced');
       return;
     }
     throw new Error('GitHub file changed repeatedly; please retry.');
-  } catch(error) {
-    listenStatus(error.message,true);
-    if(showAlert)alert('Listening history is safe on this phone, but GitHub sync failed: '+error.message);
-  } finally {
-    listeningSyncRunning=false;
-    if(listeningResyncNeeded){listeningResyncNeeded=false;syncListeningHistory(false);}
-  }
+  }catch(error){ listenStatus(error.message,true); }
+  finally{ listeningSyncRunning=false; if(listeningResyncNeeded){ listeningResyncNeeded=false; syncListeningHistory(false); } }
 }
-async function importListeningBackup(file) {
-  try {
-    const data=JSON.parse(await file.text());
-    const events=validatedEvents(data.events);
-    if(!confirm('Merge '+events.length+' saved listening events into this iPhone? Existing plays will be kept.'))return;
-    const removed=[...new Set([...playTombstones(),...(data.deletedIds||[])])];
-    const removedSet=new Set(removed);
+async function importListeningBackup(file){
+  try{
+    const data=JSON.parse(await file.text()); const events=validatedEvents(data.events);
+    if(!confirm('Merge '+events.length+' saved listening events into this device? Existing plays are kept.')) return;
+    const removed=[...new Set([...playTombstones(),...(data.deletedIds||[])])]; const removedSet=new Set(removed);
     for(const event of events) if(!removedSet.has(event.id)) await eventTransaction('readwrite',store=>store.put(event));
     for(const id of removed) await eventTransaction('readwrite',store=>store.delete(id));
-    saveTombstones(removed);
-    await reloadPlayEvents();renderPlays();
+    saveTombstones(removed); await reloadPlayEvents(); refreshAll(); toast('Listening backup restored');
     if(listenSettings.token) syncListeningHistory(false);
-    alert('Listening history restored.');
-  }catch(error){alert('Cannot import this history file: '+error.message);}
+  }catch(error){ toast('Backup could not be restored: '+error.message); }
 }
-function exportListeningBackup() {
+function exportListeningBackup(){
   const data={version:1,exportedAt:new Date().toISOString(),events:playEvents,deletedIds:playTombstones()};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vinyl-listening-history-backup.json';a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='vinyl-listening-history-backup.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-document.getElementById('listen-sync').onclick=()=>{
-  if (!saveListeningSettings()) return;
-  if (!listenSettings.token) { listenStatus('Enter a GitHub token to sync.', true); return; }
-  syncListeningHistory(true);
-};
-document.getElementById('listen-backup-export').onclick=exportListeningBackup;
-document.getElementById('listen-backup-import').onclick=()=>document.getElementById('listen-backup-file').click();
-document.getElementById('listen-backup-file').onchange=async e=>{
-  const file=e.target.files[0];
-  if(file) await importListeningBackup(file);
-  e.target.value='';
-};
-async function initializeListening() {
-  try {await reloadPlayEvents();if(listenSettings.token)syncListeningHistory(false);} 
-  catch(error){console.error('Unable to load listening history',error);document.getElementById('status-text').textContent='Listening storage unavailable; check browser settings';}
-  if(currentView==='plays')renderPlays();
+async function saveCoversOffline(){
+  const button=$('#offline-save-covers'), progress=$('#offline-progress');
+  if(!('caches' in window)){ progress.textContent='This browser does not support offline covers.'; return; }
+  if(!navigator.onLine){ progress.textContent='Connect to the internet to save covers first.'; return; }
+  const filenames=[...new Set(records.map(r=>r.photoFilename).filter(Boolean))]; button.disabled=true; let downloaded=0,unavailable=0;
+  try{
+    const cache=await caches.open('vinyl-covers-v1'); let cursor=0;
+    async function worker(){ while(cursor<filenames.length){ const name=filenames[cursor++]; const url=new URL('./Photos/'+encodeURIComponent(name),location.href).href;
+      try{ if(!(await cache.match(url))){ const response=await fetch(url,{cache:'no-store'}); if(!response.ok||response.type==='opaque') throw new Error('Cover unavailable'); await cache.put(url,response.clone()); } downloaded++; }
+      catch(_){ unavailable++; }
+      progress.textContent='Saved '+downloaded+' of '+filenames.length+' covers'+(unavailable?' · '+unavailable+' unavailable':''); } }
+    await Promise.all([worker(),worker(),worker()]);
+    progress.textContent='Offline covers ready: '+downloaded+' saved'+(unavailable?', '+unavailable+' unavailable':'')+'.';
+  }catch(error){ progress.textContent='Could not save covers: '+error.message; }
+  finally{ button.disabled=false; }
 }
-window.addEventListener('online',()=>{if(listenSettings.token)syncListeningHistory(false);});
-initializeListening();
+const state={tab:'records',mode:'flow',q:'',cat:'',own:'',pick:null,playsFilter:'recent',randomId:null,flowIndex:0,selected:null};
+const wide=()=>matchMedia('(min-width:980px)').matches;
+function applyTheme(){ if(theme==='auto')document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',theme); }
+applyTheme();
 
-loadData();
+const inr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+const toINR=(n,cur)=>n==null?null:n*(cur==='USD'?fx:1);
+const valCur=r=>(r.currentValueCurrency||r.purchaseCurrency)==='USD'?'USD':'INR';
+const paidText=r=>r.paid==null?'—':(r.purchaseCurrency==='USD'?usd(r.paid)+' · '+inr(r.paid*fx):inr(r.paid));
+const yearText=r=>r.y.original?(r.y.pressing?`${r.y.original} · pressed ${r.y.pressing}`:String(r.y.original)):'';
+const playCount=id=>playEvents.filter(p=>p.recordId===id).length;
+const lastPlay=id=>playEvents.find(p=>p.recordId===id);   // playEvents is newest first
+
+function art(r,flowCard){ const url=r.photoFilename?`./Photos/${encodeURIComponent(r.photoFilename)}`:''; const photo=url?(flowCard?`<img class="photo" data-src="${url}" alt="" decoding="async" onerror="this.remove()">`:`<img class="photo" src="${url}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`):'';
+  return `<div class="art" style="--h:${hue(r.category+r.albumTitle)}" aria-hidden="true"><div class="art-t">${esc(r.albumTitle)}</div><div class="art-a">${esc(r.artist)}</div>${photo}</div>`; }
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(text,actionLabel,action){ $('#toast-text').textContent=text; const b=$('#toast-action');
+  if(actionLabel){b.hidden=false;b.textContent=actionLabel;b.onclick=()=>{action();hideToast()}}else b.hidden=true;
+  $('#toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,4000); }
+function hideToast(){ $('#toast').classList.remove('show'); }
+
+/* ---------- records tab ---------- */
+function filtered(){ const q=state.q.trim().toLowerCase();
+  const pick=state.pick;
+  return records.filter(r=>(!state.cat||r.category===state.cat)&&(!state.own||r.ownership===state.own)&&
+    (!pick||(pick.kind==='lang'&&langs(r).includes(pick.v))||(pick.kind==='decade'&&r.y.original&&Math.floor(r.y.original/10)*10+'s'===pick.v)||(pick.kind==='md'&&r.musicDirector===pick.v))&&
+    (!q||[r.albumTitle,r.artist,r.label,r.catalogNumber,r.musicDirector,r.category,...(r.tracks||[]).map(t=>t.songTitle+' '+t.singers)].join(' ').toLowerCase().includes(q))); }
+function renderFilters(){ const sel=$('#f-cat'); if(sel.options.length)return;
+  const cats=[...new Set(records.map(r=>r.category).filter(Boolean))].sort((a,b)=>records.filter(r=>r.category===b).length-records.filter(r=>r.category===a).length);
+  sel.innerHTML=`<option value="">All categories</option>`+cats.map(c=>`<option value="${esc(c)}">${esc(c)} (${records.filter(r=>r.category===c).length})</option>`).join(''); }
+function renderChips(){ const cats=[...new Set(records.map(r=>r.category).filter(Boolean))].sort((a,b)=>records.filter(r=>r.category===b).length-records.filter(r=>r.category===a).length);
+  const all=[['','All',''],...cats.map(c=>[c,c,'cat']),['New','New','own'],['Pre-Owned','Pre-owned','own']];
+  $('#cat-chips').innerHTML=all.map(([v,l,kind])=>{const on=kind==='own'?state.own===v:(kind==='cat'?state.cat===v:(!state.cat&&!state.own));
+    return `<button class="chip${on?' on':''}" data-kind="${kind}" data-v="${esc(v)}">${esc(l)}</button>`}).join(''); }
+let builtFor=null;
+function renderRecords(force){ renderFilters(); const list=filtered(); const key=[state.q,state.cat,state.own,state.pick?state.pick.kind+state.pick.v:'',wide()].join('|');
+  $('#rec-count').innerHTML=`${list.length} ${list.length===1?'record':'records'}${state.cat?' · '+esc(state.cat):''}${state.own?' · '+(state.own==='New'?'new':'pre-owned'):''}${state.pick?` <button class="pick-chip" id="clear-pick" type="button" aria-label="Show all records again">${esc(state.pick.label)} ✕</button>`:''}`;
+  $('#f-cat').value=state.cat; $('#f-own').value=state.own;
+  $('#flow-box').hidden=state.mode!=='flow'; $('#list-box').hidden=state.mode!=='list';
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
+  if(builtFor===key&&!force){
+    if(state.mode==='flow'&&$('#flow-box').dataset.pending&&$('#flow-box')._place){ delete $('#flow-box').dataset.pending; requestAnimationFrame(()=>$('#flow-box')._place()); }
+    if(wide()){ if(state.mode==='flow'){const r=flowList[state.flowIndex];if(r)state.selected=r.id} renderPane(); markSelected(); } return; }
+  builtFor=key; buildList(list); buildFlow(list); if(wide())renderPane(); }
+function markSelected(){ document.querySelectorAll('.tile,.row[data-open]').forEach(t=>t.classList.toggle('sel',t.dataset.open===state.selected)); }
+function buildList(list){ const box=$('#list-box');
+  if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
+  if(wide()){ if(!state.selected||!list.some(r=>r.id===state.selected))state.selected=list[0].id;
+    box.innerHTML=`<div class="gallery">${list.map(r=>`<div class="tile${r.id===state.selected?' sel':''}" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="tt">${esc(r.albumTitle)}</div><div class="ta">${esc(r.artist)}${r.y.original?' · '+r.y.original:''}</div></div>`).join('')}</div>`; return; }
+  const groups={}; list.forEach(r=>{const k=/[a-z]/i.test((r.albumTitle||'?')[0])?r.albumTitle[0].toUpperCase():'#';(groups[k]=groups[k]||[]).push(r)});
+  box.innerHTML=Object.keys(groups).sort().map(k=>`<div class="section-head">${k}</div><div class="group">${groups[k].map(r=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}${yearText(r)?' · '+esc(yearText(r)):''}</div></div>${playCount(r.id)?`<span class="badge">${playCount(r.id)}×</span>`:''}<span class="chev">›</span></div>`).join('')}</div>`).join(''); }
+let flowList=[];
+function buildFlow(list){ const box=$('#flow-box'); flowList=list;
+  if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
+  state.flowIndex=Math.min(state.flowIndex,list.length-1);
+  box.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r,true)}<div class="reflect" aria-hidden="true">${art(r,true)}</div></div>`).join('')}<div class="flow-pad"></div></div>
+    <div class="flow-caption" id="flow-caption"></div><div class="count-note">Swipe to browse</div>`;
+  const flow=$('#flow'); const cards=[...flow.querySelectorAll('.flow-card')];
+  const photos=cards.map(c=>[...c.querySelectorAll('img.photo')]);
+  let heading=null;   // a cover the user tapped: stays the current record while it slides to the centre
+  let raf=0; const update=()=>{raf=0; if(box.hidden||!flow.isConnected)return; const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards.length>1?(cards[1].offsetLeft-cards[0].offsetLeft):(cards[0]?cards[0].offsetWidth:220);
+    cards.forEach((c,i)=>{const center=c.offsetLeft+c.offsetWidth/2;const d=(center-mid)/cw;const cl=Math.max(-3,Math.min(3,d));
+      const off=Math.abs(d)>3.2; c.classList.toggle('off',off);
+      if(!off){ c.style.transform=`scale(${Math.max(.62,1-Math.abs(cl)*.16)}) rotateY(${cl*-48}deg)`; c.style.zIndex=String(10-Math.round(Math.abs(cl))); c.style.opacity=Math.abs(cl)>2.6?'0':'1'; }
+      if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
+    if(heading!==null){ const t=cards[heading]; const dist=Math.abs(t.offsetLeft+t.offsetWidth/2-mid); if(dist<2) heading=null; else best=heading; }
+    photos.forEach((imgs,i)=>{ const far=Math.abs(i-best); imgs.forEach(img=>{
+      if(far<=6){ if(!img.getAttribute('src'))img.src=img.dataset.src; } else if(far>9&&img.getAttribute('src')){ img.removeAttribute('src'); } }); });
+    const cap=$('#flow-caption'); if(cap&&(best!==state.flowIndex||!cap.innerHTML)){state.flowIndex=best;caption(list[best]);}};
+  flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
+  ['touchstart','wheel','pointerdown'].forEach(ev=>flow.addEventListener(ev,e=>{ if(!e.target.closest('.flow-card'))heading=null; },{passive:true}));
+  flow.addEventListener('touchmove',()=>{heading=null},{passive:true});
+  const place=()=>{const t=cards[state.flowIndex];flow.scrollLeft=t?t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2:0;update()};
+  box._place=place; if(box.hidden) box.dataset.pending='1'; else place();
+  if(window.ResizeObserver){ new ResizeObserver(()=>{ if(!box.hidden&&flow.isConnected)place(); }).observe(flow); }
+  const centreOn=(i,smooth)=>{ const t=cards[i]; if(!t)return; const left=t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2; if(smooth) flow.scrollTo({left,behavior:'smooth'}); else flow.scrollLeft=left; };
+  cards.forEach((c,i)=>c.onclick=()=>{ if(i!==state.flowIndex){ heading=i; state.flowIndex=i; caption(list[i]); centreOn(i,true); } openSheet(c.dataset.id); }); }
+function shortArtist(a){ const parts=String(a||'').split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean); return parts.length>1?parts[0]+' & others':String(a||''); }
+function caption(r){ if(!r||!$('#flow-caption'))return; const n=playCount(r.id);
+  $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
+   <div class="flow-actions"><button class="btn small" data-open="${esc(r.id)}">Details</button><button class="btn small primary" data-play="${esc(r.id)}">Played today</button></div>`; }
+
+/* ---------- detail sheet ---------- */
+let sheetId=null;
+function openSheet(id){ if(!byId[id])return; state.selected=id; sheetId=id; $('#sheet-body').innerHTML=detailHtml(id);
+  if(wide()&&state.tab==='records'&&state.mode==='flow') document.body.classList.add('panel-open');
+  $('#sheet-body').scrollTop=0; $('#scrim').classList.add('open'); $('#sheet').classList.add('open'); $('#sheet').style.transform=''; }
+function renderPane(){ const pane=$('#pane'); if(!pane||getComputedStyle(pane).display==='none')return; const id=state.selected||(filtered()[0]||{}).id; pane.innerHTML=id?detailHtml(id):''; pane.scrollTop=0; }
+function detailHtml(id){ const r=byId[id];
+  const sides={}; r.sideTracks.forEach(t=>{(sides[t.sideLabel||'']=sides[t.sideLabel||'']||[]).push(t)});
+  const trackHtml=Object.keys(sides).map(s=>`${s?`<div class="side-h">${esc(s.toUpperCase())}</div>`:''}${sides[s].map(t=>{
+     const others=[...(songIndex[(t.songTitle||'').trim().toLowerCase()]||[])].filter(x=>x!==r.id).map(x=>byId[x].albumTitle);
+     return `<div class="track"><span class="n">${esc(t.trackNumber)}</span><span class="t"><span class="line"><span class="tn">${esc(t.songTitle)}</span><span class="s" title="${esc(t.singers||'')}">${esc(t.singers||'')}</span></span>${others.length?`<span class="warn">Also on ${esc(others.slice(0,3).join(', '))}${others.length>3?' and more':''}</span>`:''}</span></div>`}).join('')}`).join('')||'<p class="note">No tracklist recorded.</p>';
+  const askINR=r.marketPriceStatus==='Listed'?toINR(r.ask,valCur(r)):null; const paidINR=toINR(r.paid,r.purchaseCurrency);
+  let cmp=''; if(askINR!=null&&paidINR){const d=askINR-paidINR,p=Math.round(Math.abs(d)/paidINR*100);cmp=p<1?'<div class="cmp">About what you paid</div>':`<div class="cmp ${d>0?'up':'down'}">${d>0?'▲':'▼'} ${inr(Math.abs(d))} ${d>0?'above':'below'} what you paid (${p}%)</div>`}
+  const marketLine=r.marketPriceStatus==='Listed'&&r.ask!=null?(valCur(r)==='USD'?usd(r.ask)+' · '+inr(r.ask*fx):inr(r.ask)):(r.marketPriceStatus||'Not checked yet');
+  const lp=lastPlay(id);
+  const fact=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
+  return `<div class="detail-head">${art(r)}<div class="dh-text"><h2>${esc(r.albumTitle)}</h2>
+     <p class="meta-line">${esc([...new Set([r.category,r.format,r.ownership,langText(r)].filter(Boolean))].join(' · '))}</p>
+     <button class="btn primary" data-play="${esc(r.id)}">Played today</button></div></div>
+   <div class="card"><dl class="facts">${fact('You paid',paidText(r))}${fact(r.marketPriceStatus==='Listed'?'Asking online':'Market',marketLine)}</dl>${cmp}<dl class="facts" style="margin-top:14px">
+     ${fact('Original release',r.y.original)}${fact('This pressing',r.y.pressing)}${fact('Music',r.musicDirector)}${fact('Label',r.label||'—')}
+     ${fact('Catalog no.',r.catalogNumber)}${fact('Discs',String(r.discCount||1))}
+     ${fact('Played',playCount(id)?`${playCount(id)}× · last ${new Date(lp.playedAt).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:'Not yet')}</dl>
+     ${r.y.raw&&r.y.pressing?`<p class="note" style="margin:10px 0 0">From your notes: “${esc(r.y.raw)}”</p>`:''}</div>
+   <div class="card"><h3>Tracklist · ${(r.tracks||[]).length} songs</h3>${trackHtml}</div>
+   ${r.discogsLink?`<a class="link-btn" href="${esc(r.discogsLink)}" target="_blank" rel="noopener">Open on Discogs</a>`:''}`; }
+function closeSheet(){ document.body.classList.remove('panel-open'); $('#scrim').classList.remove('open'); const s=$('#sheet'); s.classList.remove('open'); s.style.transform=''; sheetId=null; }
+// drag the sheet down to close it
+(()=>{ const s=$('#sheet'); let y0=null,dy=0;
+  const start=e=>{y0=e.clientY;dy=0;s.style.transition='none'};
+  const move=e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);s.style.transform=`translateY(${dy}px)`};
+  const end=()=>{if(y0===null)return;s.style.transition='';y0=null; if(dy>120)closeSheet(); else s.style.transform=''};
+  ['#grab','#sheet-top'].forEach(sel=>$(sel).addEventListener('pointerdown',e=>{if(e.target.id==='sheet-done')return;start(e);e.target.setPointerCapture?.(e.pointerId)}));
+  window.addEventListener('pointermove',move); window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
+  // iPhone: swipe down anywhere on the sheet to close it, when its content is scrolled to the top
+  const body=$('#sheet-body'); let ty0=null,tdy=0,tt0=0,pulling=false;
+  body.addEventListener('touchstart',e=>{ if(wide()||e.touches.length!==1)return; ty0=e.touches[0].clientY; tdy=0; tt0=Date.now(); pulling=false; },{passive:true});
+  body.addEventListener('touchmove',e=>{ if(ty0===null)return; const dy=e.touches[0].clientY-ty0;
+    if(!pulling){ if(dy>6&&body.scrollTop<=0){ pulling=true; s.style.transition='none'; } else if(Math.abs(dy)>6){ ty0=null; return; } }
+    if(pulling){ e.preventDefault(); tdy=Math.max(0,dy); s.style.transform=`translateY(${tdy}px)`; } },{passive:false});
+  const tend=()=>{ if(ty0===null)return; ty0=null; if(!pulling)return; pulling=false; s.style.transition='';
+    const fast=tdy>40&&(Date.now()-tt0)<250; if(tdy>110||fast)closeSheet(); else s.style.transform=''; };
+  body.addEventListener('touchend',tend); body.addEventListener('touchcancel',tend); })();
+
+/* ---------- plays ---------- */
+async function markPlayed(id){
+  if(!byId[id]) return;
+  const entry={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),recordId:id,playedAt:new Date().toISOString()};
+  try{ await eventTransaction('readwrite',store=>store.put(entry)); }catch(e){ toast('Could not save the play on this device: '+e.message); return; }
+  lastPlayedEvent=entry; await reloadPlayEvents();
+  toast(`Played: ${byId[id].albumTitle}`,'Undo',undoLastPlay); refreshAll();
+  if(listenSettings.token) syncListeningHistory(false);
+}
+async function undoLastPlay(){
+  if(!lastPlayedEvent) return; const removedId=lastPlayedEvent.id; lastPlayedEvent=null;
+  await eventTransaction('readwrite',store=>store.delete(removedId)); saveTombstones([...playTombstones(),removedId]);
+  await reloadPlayEvents(); refreshAll(); toast('Play removed');
+  if(listenSettings.token) syncListeningHistory(false);
+}
+function renderPlays(){ const plays=playEvents; const played=new Set(plays.map(p=>p.recordId)); const f=state.playsFilter;
+  const seg=[['recent','Recent'],['top','Top'],['never','Unplayed'],['random','Pick one']].map(([k,l])=>`<button data-pf="${k}" class="${f===k?'on':''}">${l}</button>`).join('');
+  let body='';
+  const row=(r,sub)=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(sub)}</div></div><span class="chev">›</span></div>`;
+  if(f==='recent') body=plays.length?`<div class="group">${plays.slice(0,60).map(p=>byId[p.recordId]?row(byId[p.recordId],new Date(p.playedAt).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'').join('')}</div>`:'<div class="empty">No plays yet. Tap “Played today” on any record.</div>';
+  if(f==='top'){const c={};plays.forEach(p=>c[p.recordId]=(c[p.recordId]||0)+1);const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+    body=top.length?`<div class="group">${top.map(([id,n])=>byId[id]?row(byId[id],`${n} ${n===1?'play':'plays'}`):'').join('')}</div>`:'<div class="empty">Nothing played yet.</div>';}
+  if(f==='never'){const n=records.filter(r=>!played.has(r.id));body=`<div class="group">${n.map(r=>row(r,r.artist)).join('')}</div>`;}
+  if(f==='random'){ if(!state.randomId||!byId[state.randomId]){const pool=records.filter(r=>!played.has(r.id));const src=pool.length?pool:records;state.randomId=src[Math.floor(Math.random()*src.length)].id}
+    const r=byId[state.randomId]; body=`<div class="card" style="text-align:center"><div class="sheet-hero">${art(r)}<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)} · ${esc(yearText(r))}</p></div>
+      <p class="note">${playCount(r.id)?`Played ${playCount(r.id)}×`:'Not played yet'} · picked from ${played.size<records.length?'records you have not played':'all records'}</p>
+      <div class="flow-actions"><button class="btn" id="pick-again">Pick another</button><button class="btn primary" data-play="${esc(r.id)}">Played it</button></div></div>`; }
+  $('#v-plays').innerHTML=`<div class="large-title">Listening</div><p class="subtitle">${plays.length} ${plays.length===1?'play':'plays'} · ${played.size} of ${records.length} records played</p>
+    <div class="segmented">${seg}</div>${body}${CFG.sync?'':'<p class="preview-banner">Preview: test plays are saved on this device only, separately from your real listening history.</p>'}`; }
+
+/* ---------- summary ---------- */
+function bars(entries,max,kind){ return entries.map(([k,n])=>`<div class="bar-row"${kind?` data-pick="${kind}" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"`:''}><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
+function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+  const cats=count(r=>r.category), dec=count(r=>r.y.original?Math.floor(r.y.original/10)*10+'s':null).sort((a,b)=>a[0].localeCompare(b[0])),
+        md=count(r=>r.musicDirector).slice(0,6);
+  const lc={}; records.forEach(r=>langs(r).forEach(l=>lc[l]=(lc[l]||0)+1)); const lang=Object.entries(lc).sort((a,b)=>b[1]-a[1]);
+  const tracks=records.reduce((s,r)=>s+(r.tracks||[]).length,0);
+  $('#v-summary').innerHTML=`<div class="large-title">Summary</div><p class="subtitle">Your collection at a glance. Tap a row to see those records.</p>
+   <div class="stats"><div class="stat"><strong>${records.length}</strong><span>Records</span></div><div class="stat"><strong>${tracks.toLocaleString()}</strong><span>Songs</span></div>
+     <div class="stat"><strong>${records.filter(r=>r.ownership==='Pre-Owned').length}</strong><span>Pre-owned</span></div>
+     <div class="stat"><strong>${records.filter(r=>r.y.pressing).length}</strong><span>Reissues</span></div></div>
+   <div class="cols"><div class="card"><h3>By category</h3>${bars(cats,cats[0][1],'cat')}</div>
+   <div class="card"><h3>By decade of original release</h3>${bars(dec,Math.max(...dec.map(d=>d[1])),'decade')}</div>
+   <div class="card"><h3>Most-collected music directors</h3>${bars(md,md[0][1],'md')}</div>
+   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1],'lang')}</div></div>`; }
+
+/* ---------- value ---------- */
+function renderValue(){ let invested=0,indicative=0,online=0,fallback=0,missing=0; const movers=[];
+  records.forEach(r=>{const p=toINR(r.paid,r.purchaseCurrency); const a=r.marketPriceStatus==='Listed'?toINR(r.ask,valCur(r)):null;
+    if(p!=null)invested+=p; if(a!=null){indicative+=a;online++; if(p)movers.push([r,a-p,(a-p)/p])} else if(p!=null){indicative+=p;fallback++} else missing++;});
+  const d=indicative-invested, pct=invested?d/invested*100:0;
+  const top=[...movers].sort((a,b)=>b[1]-a[1]).slice(0,5), low=[...movers].sort((a,b)=>a[1]-b[1]).slice(0,3);
+  const mrow=([r,diff,p])=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}</div></div><span class="${diff>=0?'cmp up':'cmp down'}" style="margin:0">${diff>=0?'+':'−'}${inr(Math.abs(diff))}</span></div>`;
+  $('#v-value').innerHTML=`<div class="large-title">Value</div><p class="subtitle">Based on online asking prices where available</p>
+   <div class="hero"><small>Indicative value</small><div class="big">${inr(indicative)}</div><div class="delta">${d>=0?'▲':'▼'} ${inr(Math.abs(d))} (${Math.abs(pct).toFixed(0)}%)</div>
+     <div class="split"><div><small>You paid</small><b>${inr(invested)}</b></div><div><small>Online quotes</small><b>${online} of ${records.length}</b></div></div></div>
+   <div class="cols"><div class="card"><h3>Biggest gains</h3><div class="group" style="margin:-4px -16px -16px">${top.map(mrow).join('')}</div></div>
+   <div class="card"><h3>Below what you paid</h3><div class="group" style="margin:-4px -16px -16px">${low.map(mrow).join('')}</div></div></div>
+   <p class="note">${fallback} records without an online quote count at the price you paid. Exchange rate: ₹${fx} per $1 (change it in Settings).</p>`; }
+
+/* ---------- settings ---------- */
+let dataStatus='';
+function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumber){(dupCat[r.catalogNumber]=dupCat[r.catalogNumber]||[]).push(r.albumTitle)}});
+  const dups=Object.entries(dupCat).filter(([,v])=>v.length>1);
+  const freeYears=RAW.filter(r=>r.year&&!/^\d{4}$/.test(String(r.year).trim())).length;
+  const sides=new Set(RAW.flatMap(r=>(r.tracks||[]).map(t=>t.side)).filter(Boolean));
+  const issues=[
+    ['ok',`Years tidied: ${freeYears} records with notes like “1994 (original); reissue pressed 2024” are shown as original year and pressing year.`],
+    ['ok',`Sides tidied: ${sides.size} different spellings (like “One”, “LP1 Side A”, “Record One - Side Two”) are shown as Side A / Side B, with disc numbers for box sets.`],
+    [dups.length?'warn':'ok',dups.length?`Same catalog number twice: ${dups.map(([c,v])=>`${esc(v[0])} (${esc(c)})`).join('; ')}. Two copies, or a duplicate entry?`:'No duplicate catalog numbers.'],
+    ['ok',`Languages tidied: ${new Set(RAW.map(r=>(r.language||'').trim())).size} different spellings (like “Urdu/Hindi”, “Urdu, Punjabi”, “Bengali/Hindi (with English)”) are shown as one language each (the first one written), ${new Set(records.flatMap(langs)).size} languages in all.${records.filter(r=>!langs(r).length).length?` ${records.filter(r=>!langs(r).length).map(r=>esc(r.albumTitle)).join(', ')} has no language set.`:''}`],
+    ['info',`Purchase date and condition are empty on all ${records.length} records, so they are hidden until you fill them in.`],
+    ['info',`${records.filter(r=>!r.discogsLink).length} records have no Discogs link; ${records.filter(r=>r.marketPriceStatus!=='Listed').length} have no online price yet.`]];
+  $('#v-settings').innerHTML=`<div class="large-title">Settings</div><p class="subtitle">Appearance, currency, listening history and offline covers</p>
+   <div class="cols"><div><div class="list-head">Appearance</div><div class="ios-list"><div class="ios-row"><div class="segmented" style="margin:0;flex:1" id="theme-seg">
+     ${[['light','Light'],['dark','Dark'],['auto','Automatic']].map(([k,l])=>`<button data-theme-set="${k}" class="${theme===k?'on':''}">${l}</button>`).join('')}</div></div></div>
+   <div class="list-head">Currency</div><div class="ios-list"><div class="ios-row"><div class="l">Rupees per US dollar<small>Used to show USD prices in rupees</small></div><input id="fx" type="number" min="1" step="0.5" inputmode="decimal" value="${fx}" aria-label="Rupees per US dollar"></div></div>
+   </div><div><div class="list-head">Data health</div><div class="ios-list">${issues.map(([k,t])=>`<div class="ios-row"><div class="issue"><span class="dot ${k}"></span><div class="l">${t}</div></div></div>`).join('')}</div>
+   ${CFG.sync?`<div class="list-head">Listening history</div><div class="ios-list">
+     <div class="ios-row field"><label for="listen-gh-owner">GitHub username</label><input id="listen-gh-owner" autocomplete="off" value="${esc(listenSettings.owner)}"></div>
+     <div class="ios-row field"><label for="listen-gh-repo">Private repository</label><input id="listen-gh-repo" autocomplete="off" placeholder="vinyl-listening-history" value="${esc(listenSettings.repo)}"></div>
+     <div class="ios-row field"><label for="listen-gh-token">Token</label><input id="listen-gh-token" type="password" autocomplete="off" placeholder="Fine-grained token for that repository" value="${esc(listenSettings.token)}"></div>
+     <div class="ios-row"><label class="l" for="listen-remember-token">Remember token on this device<small>Less secure; otherwise it is kept until you close the app.</small></label><input id="listen-remember-token" type="checkbox" ${localStorage.getItem('vinyl-listen-token')?'checked':''}></div>
+     <div class="ios-row"><div class="l"><span id="listen-sync-state">${playEvents.length} plays on this device.</span></div><button class="btn small primary" id="listen-sync" type="button">Sync now</button></div>
+     <div class="ios-row"><div class="l">Backup<small>Export or restore your plays as a file.</small></div><span><button class="btn small" id="listen-backup-export" type="button">Export</button> <button class="btn small" id="listen-backup-import" type="button">Restore</button></span><input id="listen-backup-file" type="file" accept="application/json,.json" hidden></div>
+   </div>
+   <div class="list-head">Offline</div><div class="ios-list"><div class="ios-row"><div class="l">Save all covers<small id="offline-progress">Covers you view are kept automatically. Save them all for a complete offline gallery.</small></div><button class="btn small" id="offline-save-covers" type="button">Save</button></div>
+     <div class="ios-row"><div class="l">Collection<small id="status-text">${esc(dataStatus)}</small></div></div></div>`:
+   `<div class="list-head">Listening history</div><div class="ios-list"><div class="ios-row"><div class="l">Sync with GitHub<small>Works in the main app (private repo + restricted token). Off in this preview.</small></div></div></div>`}
+   </div></div><p class="note">Data health shows how the app tidies values for display; your collection file is not changed by this app.</p>`; }
+
+/* ---------- navigation & events ---------- */
+function refreshAll(){ if(state.tab==='records'){ if(wide())renderPane(); caption(flowList[state.flowIndex]); if(state.mode==='list'&&!wide())buildList(filtered()); }
+  if(state.tab==='plays')renderPlays(); if(state.tab==='value')renderValue(); if(sheetId){$('#sheet-body').innerHTML=detailHtml(sheetId)} }
+function showTab(t){ state.tab=t; document.querySelectorAll('.tabbar button,.side-nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t)); if(sheetId)closeSheet();
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+t));
+  ({records:renderRecords,summary:renderSummary,value:renderValue,plays:renderPlays,settings:renderSettings})[t](); }
+document.querySelectorAll('.tabbar,.side-nav').forEach(n=>n.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)}));
+
+let wasWide=wide(); addEventListener('resize',()=>{ if(wide()!==wasWide){wasWide=wide(); if(sheetId)closeSheet(); builtFor=null; showTab(state.tab);} });
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'); if(o&&!e.target.closest('[data-play]')){openSheet(o.dataset.open);return}
+  const p=e.target.closest('[data-play]'); if(p){markPlayed(p.dataset.play);return}
+  const pk=e.target.closest('[data-pick]');
+  if(pk){ const kind=pk.dataset.pick,v=pk.dataset.v;
+    if(kind==='cat'){ state.cat=v; state.pick=null; } else { state.cat=''; state.pick={kind,v,label:kind==='md'?v:v}; }
+    state.own=''; state.q=''; $('#q').value=''; state.mode='list'; state.flowIndex=0; showTab('records'); return; }
+  if(e.target.closest('#clear-pick')){ state.pick=null; state.flowIndex=0; renderRecords(); return; }
+  const m=e.target.closest('#mode [data-mode]'); if(m){ if(state.mode!==m.dataset.mode){state.mode=m.dataset.mode;renderRecords()} return }
+  const pf=e.target.closest('[data-pf]'); if(pf){state.playsFilter=pf.dataset.pf;if(pf.dataset.pf==='random')state.randomId=null;renderPlays();return}
+  if(e.target.closest('#pick-again')){state.randomId=null;renderPlays();return}
+  if(e.target.closest('#listen-sync')){ if(saveListeningSettings()){ if(!listenSettings.token){ listenStatus('Enter a GitHub token to sync.',true); } else syncListeningHistory(true); } return; }
+  if(e.target.closest('#listen-backup-export')){ exportListeningBackup(); return; }
+  if(e.target.closest('#listen-backup-import')){ $('#listen-backup-file').click(); return; }
+  if(e.target.closest('#offline-save-covers')){ saveCoversOffline(); return; }
+  const th=e.target.closest('[data-theme-set]'); if(th){theme=th.dataset.themeSet;localStorage.setItem(CFG.themeKey,theme);applyTheme();renderSettings();return}
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet();
+  const pk=e.target.closest&&e.target.closest('.bar-row[data-pick]'); if(pk&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pk.click(); return; } const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
+document.addEventListener('change',e=>{ if(e.target.id==='fx'){const v=Number(e.target.value); if(v>0){fx=v;localStorage.setItem(CFG.fxKey,String(fx));toast('Exchange rate saved');if(state.tab==='value')renderValue()}else e.target.value=fx}
+  if(e.target.id==='listen-backup-file'){ const file=e.target.files[0]; if(file) importListeningBackup(file); e.target.value=''; } });
+$('#q').addEventListener('input',e=>{state.q=e.target.value;state.flowIndex=0;renderRecords()});
+const setPlaceholder=()=>{ $('#q').placeholder=wide()?'Search records':'Artist, album, song, catalog no.'; const o=$('#f-own').options[0]; if(o)o.textContent=wide()?'New & used':'New & Pre-owned'; };
+setPlaceholder(); addEventListener('resize',setPlaceholder);
+$('#f-cat').addEventListener('change',e=>{state.cat=e.target.value;state.flowIndex=0;renderRecords()});
+$('#f-own').addEventListener('change',e=>{state.own=e.target.value;state.flowIndex=0;renderRecords()});
+$('#scrim').onclick=closeSheet; $('#sheet-done').onclick=closeSheet;
+const listeningReady=reloadPlayEvents().catch(e=>{console.error('Listening storage unavailable',e);});
+addEventListener('online',()=>{ if(listenSettings.token) syncListeningHistory(false); });
+(async function boot(){
+  $('#flow-box').innerHTML='<div class="empty">Loading your collection…</div>';
+  try{ const res=await fetch('./collection.json',{cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status); RAW=await res.json();
+       try{ localStorage.setItem('vinyl-cache',JSON.stringify(RAW)); localStorage.setItem('vinyl-cache-time',new Date().toISOString()); }catch(_){}
+       dataStatus=`${RAW.length} records · updated ${new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`; }
+  catch(e){ try{ RAW=JSON.parse(localStorage.getItem('vinyl-cache')||'[]') }catch(_){ RAW=[] }
+       const t=localStorage.getItem('vinyl-cache-time'); dataStatus=`Offline: showing the copy from ${t?new Date(t).toLocaleDateString():'the last visit'}`; }
+  if(!RAW.length){ $('#flow-box').innerHTML='<div class="empty">Could not load collection.json.</div>'; return; }
+  prepare(); await listeningReady; $('#side-foot').textContent=`${records.length} records`+(CFG.main?'':' · preview'); showTab('records');
+  if(CFG.sync&&listenSettings.token) syncListeningHistory(false);
+})();
+</script>
+<script>
+// Offline support: the same service worker as before (sw.js). Plays and the token are never cached by it.
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{ reg.update().catch(()=>{}); }).catch(error=>console.warn('Offline support unavailable:',error));
+}
 </script>
 </body>
 </html>
