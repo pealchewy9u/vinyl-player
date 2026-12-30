@@ -48,6 +48,7 @@ button{ font:inherit; color:inherit; }
 .filters{ display:flex; gap:8px; margin:0 0 6px; }
 .filters select{ flex:1; min-width:0; appearance:none; -webkit-appearance:none; font:inherit; font-size:15px; color:var(--text); background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; border:1px solid var(--line); border-radius:10px; padding:9px 30px 9px 12px; }
 .title-row{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.sync-hint{ border:1px solid var(--brass-soft); }
 .pick-chip{ border:0; background:var(--brass); color:#fff; border-radius:999px; padding:3px 10px; font-size:13px; font-weight:600; cursor:pointer; margin-left:4px; }
 .bar-row[data-pick]{ cursor:pointer; border-radius:8px; margin-left:-6px; margin-right:-6px; padding:4px 6px; }
 .bar-row[data-pick]:hover{ background:var(--surface-2); }
@@ -95,14 +96,14 @@ button{ font:inherit; color:inherit; }
 .flow-card .reflect .art{ margin-top:calc(var(--cover) * -0.75); }
 .flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.3; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
 .flow-card .reflect .art{ box-shadow:none; }
-.flow-caption{ text-align:center; padding:4px 10px 0; min-height:112px; }
+.flow-caption{ text-align:center; padding:2px 10px 0; min-height:0; }
 .flow-caption h2{ font-size:24px; letter-spacing:-.2px; margin:0 0 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
 .flow-caption .one-line{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .flow-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
 .btn{ border:0; border-radius:10px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; background:var(--raised); color:var(--text); }
 .btn.primary{ background:var(--brass); color:#fff; }
 .btn.small{ padding:7px 12px; font-size:14px; }
-.count-note{ text-align:center; color:var(--muted); font-size:13px; margin-top:16px; }
+.count-note{ text-align:center; color:var(--muted); font-size:13px; margin-top:10px; }
 /* cards & stats */
 .card{ background:var(--surface); border-radius:14px; padding:16px; margin-bottom:14px; }
 .card h3{ margin:0 0 12px; font-size:15px; color:var(--muted); font-weight:600; }
@@ -481,10 +482,11 @@ function renderRecords(force){ renderFilters(); const list=filtered(); const key
   $('#f-cat').value=state.cat; $('#f-own').value=state.own;
   $('#flow-box').hidden=state.mode!=='flow'; $('#list-box').hidden=state.mode!=='list';
   document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
+  fitCover();
   if(builtFor===key&&!force){
     if(state.mode==='flow'&&$('#flow-box').dataset.pending&&$('#flow-box')._place){ delete $('#flow-box').dataset.pending; requestAnimationFrame(()=>$('#flow-box')._place()); }
     if(wide()){ if(state.mode==='flow'){const r=flowList[state.flowIndex];if(r)state.selected=r.id} renderPane(); markSelected(); } return; }
-  builtFor=key; buildList(list); buildFlow(list); if(wide())renderPane(); }
+  builtFor=key; fitCover(); buildList(list); buildFlow(list); if(wide())renderPane(); }
 function markSelected(){ document.querySelectorAll('.tile,.row[data-open]').forEach(t=>t.classList.toggle('sel',t.dataset.open===state.selected)); }
 function buildList(list){ const box=$('#list-box');
   if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
@@ -493,6 +495,17 @@ function buildList(list){ const box=$('#list-box');
   const groups={}; list.forEach(r=>{const k=/[a-z]/i.test((r.albumTitle||'?')[0])?r.albumTitle[0].toUpperCase():'#';(groups[k]=groups[k]||[]).push(r)});
   box.innerHTML=Object.keys(groups).sort().map(k=>`<div class="section-head">${k}</div><div class="group">${groups[k].map(r=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}${yearText(r)?' · '+esc(yearText(r)):''}</div></div>${playCount(r.id)?`<span class="badge">${playCount(r.id)}×</span>`:''}<span class="chev">›</span></div>`).join('')}</div>`).join(''); }
 let flowList=[];
+function fitCover(){
+  const box=$('#flow-box'); if(!box||box.hidden||state.tab!=='records') return;
+  const top=box.getBoundingClientRect().top+($('#v-records').scrollTop||0);
+  const bar=document.querySelector(wide()&&innerWidth>=1366?'.nothing':'.tabbar'); const barH=bar&&getComputedStyle(bar).display!=='none'?bar.getBoundingClientRect().height:0;
+  const caption=wide()?150:170;                 // title, year · category, buttons
+  const avail=innerHeight-top-barH-caption-16;  // what is left for cover + reflection
+  const byWidth=wide()?Math.min(innerWidth*0.34,420):innerWidth>=700?Math.min(innerWidth*0.56,440):Math.min(innerWidth*0.6,290);
+  const size=Math.max(150,Math.min(byWidth,avail/1.27));
+  document.documentElement.style.setProperty('--cover',Math.round(size)+'px');
+}
+addEventListener('resize',()=>{ fitCover(); const b=$('#flow-box'); if(b&&b._place) requestAnimationFrame(()=>b._place()); });
 function buildFlow(list){ const box=$('#flow-box'); flowList=list;
   if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
   state.flowIndex=Math.min(state.flowIndex,list.length-1);
@@ -595,6 +608,7 @@ function renderPlays(){ const plays=playEvents; const played=new Set(plays.map(p
       <p class="note">${playCount(r.id)?`Played ${playCount(r.id)}×`:'Not played yet'} · picked from ${played.size<records.length?'records you have not played':'all records'}</p>
       <div class="flow-actions"><button class="btn" id="pick-again">Pick another</button><button class="btn primary" data-play="${esc(r.id)}">Played it</button></div></div>`; }
   $('#v-plays').innerHTML=`<div class="large-title">Listening</div><p class="subtitle">${plays.length} ${plays.length===1?'play':'plays'} · ${played.size} of ${records.length} records played</p>
+    ${CFG.sync&&!listenSettings.token?`<div class="card sync-hint"><b>Bring in your listening history</b><p class="note" style="margin:6px 0 10px">Your plays are kept in your private GitHub repository, but this device has no sync token saved, so it can’t fetch them. Enter the token once in Settings and tick “Remember token”.</p><button class="btn small primary" id="go-sync-settings" type="button">Open listening settings</button></div>`:''}
     <div class="segmented">${seg}</div>${body}${CFG.sync?'':'<p class="preview-banner">Preview: test plays are saved on this device only, separately from your real listening history.</p>'}`; }
 
 /* ---------- summary ---------- */
@@ -678,6 +692,7 @@ document.addEventListener('click',e=>{
   const m=e.target.closest('#mode [data-mode]'); if(m){ if(state.mode!==m.dataset.mode){state.mode=m.dataset.mode;renderRecords()} return }
   const pf=e.target.closest('[data-pf]'); if(pf){state.playsFilter=pf.dataset.pf;if(pf.dataset.pf==='random')state.randomId=null;renderPlays();return}
   if(e.target.closest('#pick-again')){state.randomId=null;renderPlays();return}
+  if(e.target.closest('#go-sync-settings')){ showTab('settings'); setTimeout(()=>{ const t=$('#listen-gh-token'); if(t){ t.scrollIntoView({block:'center'}); t.focus(); } },80); return; }
   if(e.target.closest('#listen-sync')){ if(saveListeningSettings()){ if(!listenSettings.token){ listenStatus('Enter a GitHub token to sync.',true); } else syncListeningHistory(true); } return; }
   if(e.target.closest('#listen-backup-export')){ exportListeningBackup(); return; }
   if(e.target.closest('#listen-backup-import')){ $('#listen-backup-file').click(); return; }
