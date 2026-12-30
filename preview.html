@@ -44,7 +44,11 @@ button{ font:inherit; color:inherit; }
 .search input::placeholder{ color:var(--muted); }
 .filters{ display:flex; gap:8px; margin:0 0 6px; }
 .filters select{ flex:1; min-width:0; appearance:none; -webkit-appearance:none; font:inherit; font-size:15px; color:var(--text); background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; border:1px solid var(--line); border-radius:10px; padding:9px 30px 9px 12px; }
-.title-row{ display:flex; align-items:baseline; gap:12px; }
+.title-row{ display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.pick-chip{ border:0; background:var(--brass); color:#fff; border-radius:999px; padding:3px 10px; font-size:13px; font-weight:600; cursor:pointer; margin-left:4px; }
+.bar-row[data-pick]{ cursor:pointer; border-radius:8px; margin-left:-6px; margin-right:-6px; padding:4px 6px; }
+.bar-row[data-pick]:hover{ background:var(--surface-2); }
+.bar-row[data-pick] .bar-top span:last-child::after{ content:" ›"; color:var(--muted); }
 #rec-count{ color:var(--muted); font-size:15px; white-space:nowrap; }
 .chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 -16px 10px; padding-left:16px; padding-right:16px; scrollbar-width:none; }
 .chips::-webkit-scrollbar{ display:none; }
@@ -297,13 +301,12 @@ const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.]/g,''));return is
 function sideTracks(tracks){ const info=tracks.map(t=>sideInfo(t.side)); const discs=new Set(info.map(i=>i.disc).filter(Boolean));
   return tracks.map((t,i)=>({...t, sideLabel: info[i].side ? (discs.size>1&&info[i].disc ? `Disc ${info[i].disc} · Side ${info[i].side}` : `Side ${info[i].side}`) : ''})); }
 const LANG_ORDER=['Hindi','Urdu','Punjabi','English','Bengali','Telugu','Tamil','Persian','Spanish','Instrumental'];
-function langs(r){ const raw=String(r.language||'');
-  const found=new Set(); const text=raw.replace(/[()]/g,' ').toLowerCase();
-  LANG_ORDER.forEach(l=>{ if(new RegExp('\\b'+l.toLowerCase()+'\\b').test(text)) found.add(l); });
-  // "(with English song titles)" is about titles, not the singing
-  if(/english song titles/i.test(raw)&&!/(^|[\/,])\s*english\b/i.test(raw.replace(/\(.*?\)/g,''))) found.delete('English');
-  return LANG_ORDER.filter(l=>found.has(l)); }
-const langText=r=>{ const l=langs(r); return l.length<=1?(l[0]||''):l.slice(0,-1).join(', ')+' & '+l[l.length-1]; };
+// One language per record: the first language written (notes in brackets ignored).
+function langs(r){ const raw=String(r.language||''); if(!raw.trim())return [];
+  const main=raw.replace(/\([^)]*\)/g,' ');
+  const first=t=>{let best=null;for(const l of LANG_ORDER){const m=new RegExp('\\b'+l+'\\b','i').exec(t);if(m&&(!best||m.index<best.i))best={i:m.index,l};}return best&&best.l;};
+  const k=first(main)||first(raw); return k?[k]:[]; }
+const langText=r=>langs(r)[0]||'';
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 let records=[],byId={},songIndex={};
 function prepare(){ records=RAW.map(r=>({...r, y:years(r.year), paid:num(r.pricePaid), ask:num(r.estimatedValue),
@@ -316,7 +319,7 @@ function prepare(){ records=RAW.map(r=>({...r, y:years(r.year), paid:num(r.price
 let fx=store.get('fx',95);
 let theme=store.get('theme','auto');
 let plays=store.get('plays',[]);           // [{id, recordId, at}]
-const state={tab:'records',mode:'flow',q:'',cat:'',own:'',playsFilter:'recent',randomId:null,flowIndex:0,selected:null};
+const state={tab:'records',mode:'flow',q:'',cat:'',own:'',pick:null,playsFilter:'recent',randomId:null,flowIndex:0,selected:null};
 const wide=()=>matchMedia('(min-width:980px)').matches;
 function applyTheme(){ if(theme==='auto')document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',theme); }
 applyTheme();
@@ -342,7 +345,9 @@ function hideToast(){ $('#toast').classList.remove('show'); }
 
 /* ---------- records tab ---------- */
 function filtered(){ const q=state.q.trim().toLowerCase();
+  const pick=state.pick;
   return records.filter(r=>(!state.cat||r.category===state.cat)&&(!state.own||r.ownership===state.own)&&
+    (!pick||(pick.kind==='lang'&&langs(r).includes(pick.v))||(pick.kind==='decade'&&r.y.original&&Math.floor(r.y.original/10)*10+'s'===pick.v)||(pick.kind==='md'&&r.musicDirector===pick.v))&&
     (!q||[r.albumTitle,r.artist,r.label,r.catalogNumber,r.musicDirector,r.category,...(r.tracks||[]).map(t=>t.songTitle+' '+t.singers)].join(' ').toLowerCase().includes(q))); }
 function renderFilters(){ const sel=$('#f-cat'); if(sel.options.length)return;
   const cats=[...new Set(records.map(r=>r.category).filter(Boolean))].sort((a,b)=>records.filter(r=>r.category===b).length-records.filter(r=>r.category===a).length);
@@ -352,8 +357,9 @@ function renderChips(){ const cats=[...new Set(records.map(r=>r.category).filter
   $('#cat-chips').innerHTML=all.map(([v,l,kind])=>{const on=kind==='own'?state.own===v:(kind==='cat'?state.cat===v:(!state.cat&&!state.own));
     return `<button class="chip${on?' on':''}" data-kind="${kind}" data-v="${esc(v)}">${esc(l)}</button>`}).join(''); }
 let builtFor=null;
-function renderRecords(force){ renderFilters(); const list=filtered(); const key=[state.q,state.cat,state.own,wide()].join('|');
-  $('#rec-count').textContent=`${list.length} ${list.length===1?'record':'records'}${state.cat?' · '+state.cat:''}${state.own?' · '+(state.own==='New'?'new':'pre-owned'):''}`;
+function renderRecords(force){ renderFilters(); const list=filtered(); const key=[state.q,state.cat,state.own,state.pick?state.pick.kind+state.pick.v:'',wide()].join('|');
+  $('#rec-count').innerHTML=`${list.length} ${list.length===1?'record':'records'}${state.cat?' · '+esc(state.cat):''}${state.own?' · '+(state.own==='New'?'new':'pre-owned'):''}${state.pick?` <button class="pick-chip" id="clear-pick" type="button" aria-label="Show all records again">${esc(state.pick.label)} ✕</button>`:''}`;
+  $('#f-cat').value=state.cat; $('#f-own').value=state.own;
   $('#flow-box').hidden=state.mode!=='flow'; $('#list-box').hidden=state.mode!=='list';
   document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
   if(builtFor===key&&!force){
@@ -461,20 +467,20 @@ function renderPlays(){ const played=new Set(plays.map(p=>p.recordId)); const f=
     <div class="segmented">${seg}</div>${body}<p class="preview-banner">Preview: test plays are saved on this device only, separately from your real listening log.</p>`; }
 
 /* ---------- summary ---------- */
-function bars(entries,max){ return entries.map(([k,n])=>`<div class="bar-row"><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
+function bars(entries,max,kind){ return entries.map(([k,n])=>`<div class="bar-row"${kind?` data-pick="${kind}" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"`:''}><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
 function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
   const cats=count(r=>r.category), dec=count(r=>r.y.original?Math.floor(r.y.original/10)*10+'s':null).sort((a,b)=>a[0].localeCompare(b[0])),
         md=count(r=>r.musicDirector).slice(0,6);
   const lc={}; records.forEach(r=>langs(r).forEach(l=>lc[l]=(lc[l]||0)+1)); const lang=Object.entries(lc).sort((a,b)=>b[1]-a[1]);
   const tracks=records.reduce((s,r)=>s+(r.tracks||[]).length,0);
-  $('#v-summary').innerHTML=`<div class="large-title">Summary</div><p class="subtitle">Your collection at a glance</p>
+  $('#v-summary').innerHTML=`<div class="large-title">Summary</div><p class="subtitle">Your collection at a glance. Tap a row to see those records.</p>
    <div class="stats"><div class="stat"><strong>${records.length}</strong><span>Records</span></div><div class="stat"><strong>${tracks.toLocaleString()}</strong><span>Songs</span></div>
      <div class="stat"><strong>${records.filter(r=>r.ownership==='Pre-Owned').length}</strong><span>Pre-owned</span></div>
      <div class="stat"><strong>${records.filter(r=>r.y.pressing).length}</strong><span>Reissues</span></div></div>
-   <div class="cols"><div class="card"><h3>By category</h3>${bars(cats,cats[0][1])}</div>
-   <div class="card"><h3>By decade of original release</h3>${bars(dec,Math.max(...dec.map(d=>d[1])))}</div>
-   <div class="card"><h3>Most-collected music directors</h3>${bars(md,md[0][1])}</div>
-   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1])}<p class="note" style="margin:6px 0 0">A record sung in several languages counts towards each of them.</p></div></div>`; }
+   <div class="cols"><div class="card"><h3>By category</h3>${bars(cats,cats[0][1],'cat')}</div>
+   <div class="card"><h3>By decade of original release</h3>${bars(dec,Math.max(...dec.map(d=>d[1])),'decade')}</div>
+   <div class="card"><h3>Most-collected music directors</h3>${bars(md,md[0][1],'md')}</div>
+   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1],'lang')}</div></div>`; }
 
 /* ---------- value ---------- */
 function renderValue(){ let invested=0,indicative=0,online=0,fallback=0,missing=0; const movers=[];
@@ -499,7 +505,7 @@ function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumb
     ['ok',`Years tidied: ${freeYears} records with notes like “1994 (original); reissue pressed 2024” are shown as original year and pressing year.`],
     ['ok',`Sides tidied: ${sides.size} different spellings (like “One”, “LP1 Side A”, “Record One - Side Two”) are shown as Side A / Side B, with disc numbers for box sets.`],
     [dups.length?'warn':'ok',dups.length?`Same catalog number twice: ${dups.map(([c,v])=>`${esc(v[0])} (${esc(c)})`).join('; ')}. Two copies, or a duplicate entry?`:'No duplicate catalog numbers.'],
-    ['ok',`Languages tidied: ${new Set(RAW.map(r=>(r.language||'').trim())).size} different spellings (like “Urdu/Hindi”, “Urdu, Punjabi”, “Bengali/Hindi (with English)”) are shown as ${new Set(records.flatMap(langs)).size} languages.${records.filter(r=>!langs(r).length).length?` ${records.filter(r=>!langs(r).length).map(r=>esc(r.albumTitle)).join(', ')} has no language set.`:''}`],
+    ['ok',`Languages tidied: ${new Set(RAW.map(r=>(r.language||'').trim())).size} different spellings (like “Urdu/Hindi”, “Urdu, Punjabi”, “Bengali/Hindi (with English)”) are shown as one language each (the first one written), ${new Set(records.flatMap(langs)).size} languages in all.${records.filter(r=>!langs(r).length).length?` ${records.filter(r=>!langs(r).length).map(r=>esc(r.albumTitle)).join(', ')} has no language set.`:''}`],
     ['info',`Purchase date and condition are empty on all ${records.length} records, so they are hidden until you fill them in.`],
     ['info',`${records.filter(r=>!r.discogsLink).length} records have no Discogs link; ${records.filter(r=>r.marketPriceStatus!=='Listed').length} have no online price yet.`]];
   $('#v-settings').innerHTML=`<div class="large-title">Settings</div><p class="subtitle">Preview of the redesigned app</p>
@@ -522,12 +528,18 @@ let wasWide=wide(); addEventListener('resize',()=>{ if(wide()!==wasWide){wasWide
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'); if(o&&!e.target.closest('[data-play]')){openSheet(o.dataset.open);return}
   const p=e.target.closest('[data-play]'); if(p){markPlayed(p.dataset.play);return}
+  const pk=e.target.closest('[data-pick]');
+  if(pk){ const kind=pk.dataset.pick,v=pk.dataset.v;
+    if(kind==='cat'){ state.cat=v; state.pick=null; } else { state.cat=''; state.pick={kind,v,label:kind==='md'?v:v}; }
+    state.own=''; state.q=''; $('#q').value=''; state.mode='list'; state.flowIndex=0; showTab('records'); return; }
+  if(e.target.closest('#clear-pick')){ state.pick=null; state.flowIndex=0; renderRecords(); return; }
   const m=e.target.closest('#mode [data-mode]'); if(m){ if(state.mode!==m.dataset.mode){state.mode=m.dataset.mode;renderRecords()} return }
   const pf=e.target.closest('[data-pf]'); if(pf){state.playsFilter=pf.dataset.pf;if(pf.dataset.pf==='random')state.randomId=null;renderPlays();return}
   if(e.target.closest('#pick-again')){state.randomId=null;renderPlays();return}
   const th=e.target.closest('[data-theme-set]'); if(th){theme=th.dataset.themeSet;store.set('theme',theme);applyTheme();renderSettings();return}
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet(); const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&sheetId)closeSheet();
+  const pk=e.target.closest&&e.target.closest('.bar-row[data-pick]'); if(pk&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pk.click(); return; } const o=e.target.closest&&e.target.closest('.row[data-open],.tile[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSheet(o.dataset.open)} });
 document.addEventListener('change',e=>{ if(e.target.id==='fx'){const v=Number(e.target.value); if(v>0){fx=v;store.set('fx',fx);toast('Exchange rate saved')}else e.target.value=fx} });
 $('#q').addEventListener('input',e=>{state.q=e.target.value;state.flowIndex=0;renderRecords()});
 const setPlaceholder=()=>{ $('#q').placeholder=wide()?'Search records':'Artist, album, song, catalog no.'; const o=$('#f-own').options[0]; if(o)o.textContent=wide()?'New & used':'New & Pre-owned'; };
