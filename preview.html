@@ -84,9 +84,9 @@ button{ font:inherit; color:inherit; }
 .flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; }
 .flow-card{ position:relative; }
 .flow-card::before{ content:""; position:absolute; left:0; top:0; width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:var(--cover-depth); pointer-events:none; } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
-.flow-card .art{ -webkit-box-reflect:below 2px linear-gradient(transparent 72%,rgba(255,255,255,.28)); }
-.flow-card{ padding-bottom:calc(var(--cover) / 5); }
-.flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.25; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
+.flow-card .reflect{ margin-top:3px; }
+.flow-card .reflect .art{ margin-top:calc(var(--cover) * -0.75); }
+.flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.3; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
 .flow-card .reflect .art{ box-shadow:none; }
 .flow-caption{ text-align:center; padding:4px 10px 0; min-height:112px; }
 .flow-caption h2{ font-size:24px; letter-spacing:-.2px; margin:0 0 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
@@ -296,6 +296,14 @@ function years(text){
 const num=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.]/g,''));return isFinite(n)&&String(v??'').trim()!==''?n:null};
 function sideTracks(tracks){ const info=tracks.map(t=>sideInfo(t.side)); const discs=new Set(info.map(i=>i.disc).filter(Boolean));
   return tracks.map((t,i)=>({...t, sideLabel: info[i].side ? (discs.size>1&&info[i].disc ? `Disc ${info[i].disc} · Side ${info[i].side}` : `Side ${info[i].side}`) : ''})); }
+const LANG_ORDER=['Hindi','Urdu','Punjabi','English','Bengali','Telugu','Tamil','Persian','Spanish','Instrumental'];
+function langs(r){ const raw=String(r.language||'');
+  const found=new Set(); const text=raw.replace(/[()]/g,' ').toLowerCase();
+  LANG_ORDER.forEach(l=>{ if(new RegExp('\\b'+l.toLowerCase()+'\\b').test(text)) found.add(l); });
+  // "(with English song titles)" is about titles, not the singing
+  if(/english song titles/i.test(raw)&&!/(^|[\/,])\s*english\b/i.test(raw.replace(/\(.*?\)/g,''))) found.delete('English');
+  return LANG_ORDER.filter(l=>found.has(l)); }
+const langText=r=>{ const l=langs(r); return l.length<=1?(l[0]||''):l.slice(0,-1).join(', ')+' & '+l[l.length-1]; };
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 let records=[],byId={},songIndex={};
 function prepare(){ records=RAW.map(r=>({...r, y:years(r.year), paid:num(r.pricePaid), ask:num(r.estimatedValue),
@@ -363,10 +371,10 @@ let flowList=[];
 function buildFlow(list){ const box=$('#flow-box'); flowList=list;
   if(!list.length){box.innerHTML='<div class="empty">No records match.</div>';return}
   state.flowIndex=Math.min(state.flowIndex,list.length-1);
-  box.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r,true)}</div>`).join('')}<div class="flow-pad"></div></div>
+  box.innerHTML=`<div class="flow" id="flow"><div class="flow-pad"></div>${list.map(r=>`<div class="flow-card" data-id="${esc(r.id)}">${art(r,true)}<div class="reflect" aria-hidden="true">${art(r,true)}</div></div>`).join('')}<div class="flow-pad"></div></div>
     <div class="flow-caption" id="flow-caption"></div><div class="count-note">Swipe to browse</div>`;
   const flow=$('#flow'); const cards=[...flow.querySelectorAll('.flow-card')];
-  const photos=cards.map(c=>c.querySelector('img.photo'));
+  const photos=cards.map(c=>[...c.querySelectorAll('img.photo')]);
   let heading=null;   // a cover the user tapped: stays the current record while it slides to the centre
   let raf=0; const update=()=>{raf=0; if(box.hidden||!flow.isConnected)return; const mid=flow.scrollLeft+flow.clientWidth/2;let best=0,bd=1e9;const cw=cards.length>1?(cards[1].offsetLeft-cards[0].offsetLeft):(cards[0]?cards[0].offsetWidth:220);
     cards.forEach((c,i)=>{const center=c.offsetLeft+c.offsetWidth/2;const d=(center-mid)/cw;const cl=Math.max(-3,Math.min(3,d));
@@ -374,8 +382,8 @@ function buildFlow(list){ const box=$('#flow-box'); flowList=list;
       if(!off){ c.style.transform=`scale(${Math.max(.62,1-Math.abs(cl)*.16)}) rotateY(${cl*-48}deg)`; c.style.zIndex=String(10-Math.round(Math.abs(cl))); c.style.opacity=Math.abs(cl)>2.6?'0':'1'; }
       if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
     if(heading!==null){ const t=cards[heading]; const dist=Math.abs(t.offsetLeft+t.offsetWidth/2-mid); if(dist<2) heading=null; else best=heading; }
-    photos.forEach((img,i)=>{ if(!img)return; const far=Math.abs(i-best);
-      if(far<=6){ if(!img.getAttribute('src'))img.src=img.dataset.src; } else if(far>9&&img.getAttribute('src')){ img.removeAttribute('src'); } });
+    photos.forEach((imgs,i)=>{ const far=Math.abs(i-best); imgs.forEach(img=>{
+      if(far<=6){ if(!img.getAttribute('src'))img.src=img.dataset.src; } else if(far>9&&img.getAttribute('src')){ img.removeAttribute('src'); } }); });
     const cap=$('#flow-caption'); if(cap&&(best!==state.flowIndex||!cap.innerHTML)){state.flowIndex=best;caption(list[best]);}};
   flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
   ['touchstart','wheel','pointerdown'].forEach(ev=>flow.addEventListener(ev,e=>{ if(!e.target.closest('.flow-card'))heading=null; },{passive:true}));
@@ -407,7 +415,7 @@ function detailHtml(id){ const r=byId[id];
   const lp=lastPlay(id);
   const fact=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
   return `<div class="detail-head">${art(r)}<div class="dh-text"><h2>${esc(r.albumTitle)}</h2>
-     <p class="meta-line">${esc([...new Set([r.category,r.format,r.ownership,r.language].filter(Boolean))].join(' · '))}</p>
+     <p class="meta-line">${esc([...new Set([r.category,r.format,r.ownership,langText(r)].filter(Boolean))].join(' · '))}</p>
      <button class="btn primary" data-play="${esc(r.id)}">Played today</button></div></div>
    <div class="card"><dl class="facts">${fact('You paid',paidText(r))}${fact(r.marketPriceStatus==='Listed'?'Asking online':'Market',marketLine)}</dl>${cmp}<dl class="facts" style="margin-top:14px">
      ${fact('Original release',r.y.original)}${fact('This pressing',r.y.pressing)}${fact('Music',r.musicDirector)}${fact('Label',r.label||'—')}
@@ -456,7 +464,8 @@ function renderPlays(){ const played=new Set(plays.map(p=>p.recordId)); const f=
 function bars(entries,max){ return entries.map(([k,n])=>`<div class="bar-row"><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
 function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const k=f(r);if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
   const cats=count(r=>r.category), dec=count(r=>r.y.original?Math.floor(r.y.original/10)*10+'s':null).sort((a,b)=>a[0].localeCompare(b[0])),
-        md=count(r=>r.musicDirector).slice(0,6), lang=count(r=>r.language);
+        md=count(r=>r.musicDirector).slice(0,6);
+  const lc={}; records.forEach(r=>langs(r).forEach(l=>lc[l]=(lc[l]||0)+1)); const lang=Object.entries(lc).sort((a,b)=>b[1]-a[1]);
   const tracks=records.reduce((s,r)=>s+(r.tracks||[]).length,0);
   $('#v-summary').innerHTML=`<div class="large-title">Summary</div><p class="subtitle">Your collection at a glance</p>
    <div class="stats"><div class="stat"><strong>${records.length}</strong><span>Records</span></div><div class="stat"><strong>${tracks.toLocaleString()}</strong><span>Songs</span></div>
@@ -465,7 +474,7 @@ function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const
    <div class="cols"><div class="card"><h3>By category</h3>${bars(cats,cats[0][1])}</div>
    <div class="card"><h3>By decade of original release</h3>${bars(dec,Math.max(...dec.map(d=>d[1])))}</div>
    <div class="card"><h3>Most-collected music directors</h3>${bars(md,md[0][1])}</div>
-   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1])}</div></div>`; }
+   <div class="card"><h3>Languages</h3>${bars(lang,lang[0][1])}<p class="note" style="margin:6px 0 0">A record sung in several languages counts towards each of them.</p></div></div>`; }
 
 /* ---------- value ---------- */
 function renderValue(){ let invested=0,indicative=0,online=0,fallback=0,missing=0; const movers=[];
@@ -490,6 +499,7 @@ function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumb
     ['ok',`Years tidied: ${freeYears} records with notes like “1994 (original); reissue pressed 2024” are shown as original year and pressing year.`],
     ['ok',`Sides tidied: ${sides.size} different spellings (like “One”, “LP1 Side A”, “Record One - Side Two”) are shown as Side A / Side B, with disc numbers for box sets.`],
     [dups.length?'warn':'ok',dups.length?`Same catalog number twice: ${dups.map(([c,v])=>`${esc(v[0])} (${esc(c)})`).join('; ')}. Two copies, or a duplicate entry?`:'No duplicate catalog numbers.'],
+    ['ok',`Languages tidied: ${new Set(RAW.map(r=>(r.language||'').trim())).size} different spellings (like “Urdu/Hindi”, “Urdu, Punjabi”, “Bengali/Hindi (with English)”) are shown as ${new Set(records.flatMap(langs)).size} languages.${records.filter(r=>!langs(r).length).length?` ${records.filter(r=>!langs(r).length).map(r=>esc(r.albumTitle)).join(', ')} has no language set.`:''}`],
     ['info',`Purchase date and condition are empty on all ${records.length} records, so they are hidden until you fill them in.`],
     ['info',`${records.filter(r=>!r.discogsLink).length} records have no Discogs link; ${records.filter(r=>r.marketPriceStatus!=='Listed').length} have no online price yet.`]];
   $('#v-settings').innerHTML=`<div class="large-title">Settings</div><p class="subtitle">Preview of the redesigned app</p>
