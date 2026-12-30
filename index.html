@@ -29,15 +29,18 @@
 html{ scroll-padding-top:env(safe-area-inset-top,0px); }
 body::before{ content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg); }
 *,*::before,*::after{ box-sizing:inherit; -webkit-tap-highlight-color:transparent; }
-html,body{ margin:0; height:100%; background:var(--bg); color:var(--text);
+html,body{ margin:0; height:100%; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--text);
   font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
 button{ font:inherit; color:inherit; }
 #app{ height:100%; display:flex; flex-direction:column; }
 .side-nav{ display:none; }
 .pane{ display:none; }
 :root{ --cover:min(60vw,36vh,290px); }
-.view{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
+.view{ flex:1; overflow-y:auto; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; padding:0 16px calc(96px + env(safe-area-inset-bottom,0px)); display:none; }
 .view.active{ display:block; }
+.view-head{ position:sticky; top:0; z-index:6; background:var(--bg); margin:0 -16px; padding:0 16px 6px; }
+#v-records.flow-mode{ overflow:hidden; }          /* Cover Flow: nothing to scroll */
+.section-head{ position:static !important; }
 .large-title{ font-size:34px; font-weight:700; letter-spacing:.2px; margin:14px 0 4px; }
 .subtitle{ color:var(--muted); font-size:15px; margin:0 0 14px; }
 /* search + filters */
@@ -243,12 +246,14 @@ button{ font:inherit; color:inherit; }
   </nav>
   <section class="view" id="v-records" aria-label="Records">
    <div class="rec-main">
+    <div class="view-head">
     <div class="title-row"><div class="large-title">Records</div><span id="rec-count"></span></div>
     <div class="rec-tools">
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Artist, album, song, catalog no." autocomplete="off" aria-label="Search records"></div>
     <div class="filters"><select id="f-cat" aria-label="Category"></select><select id="f-own" aria-label="New or pre-owned"><option value="">New &amp; Pre-owned</option><option value="New">New</option><option value="Pre-Owned">Pre-owned</option></select></div>
     <div class="segmented" id="mode" role="tablist" aria-label="View"><button data-mode="flow" class="on">Cover Flow</button><button data-mode="list"><span class="lbl-narrow">List</span><span class="lbl-wide">Grid</span></button></div>
+    </div>
     </div>
     <div id="records-body"><div id="flow-box"></div><div id="list-box" hidden></div></div>
    </div>
@@ -481,6 +486,7 @@ function renderRecords(force){ renderFilters(); const list=filtered(); const key
   $('#rec-count').innerHTML=`${list.length} ${list.length===1?'record':'records'}${state.cat?' · '+esc(state.cat):''}${state.own?' · '+(state.own==='New'?'new':'pre-owned'):''}${state.pick?` <button class="pick-chip" id="clear-pick" type="button" aria-label="Show all records again">${esc(state.pick.label)} ✕</button>`:''}`;
   $('#f-cat').value=state.cat; $('#f-own').value=state.own;
   $('#flow-box').hidden=state.mode!=='flow'; $('#list-box').hidden=state.mode!=='list';
+  const rv=$('#v-records'); rv.classList.toggle('flow-mode',state.mode==='flow'); if(state.mode==='flow') rv.scrollTop=0;
   document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.mode===state.mode));
   fitCover();
   if(builtFor===key&&!force){
@@ -607,9 +613,10 @@ function renderPlays(){ const plays=playEvents; const played=new Set(plays.map(p
     const r=byId[state.randomId]; body=`<div class="card" style="text-align:center"><div class="sheet-hero">${art(r)}<h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)} · ${esc(yearText(r))}</p></div>
       <p class="note">${playCount(r.id)?`Played ${playCount(r.id)}×`:'Not played yet'} · picked from ${played.size<records.length?'records you have not played':'all records'}</p>
       <div class="flow-actions"><button class="btn" id="pick-again">Pick another</button><button class="btn primary" data-play="${esc(r.id)}">Played it</button></div></div>`; }
-  $('#v-plays').innerHTML=`<div class="large-title">Listening</div><p class="subtitle">${plays.length} ${plays.length===1?'play':'plays'} · ${played.size} of ${records.length} records played</p>
+  $('#v-plays').innerHTML=`<div class="view-head"><div class="large-title">Listening</div><p class="subtitle">${plays.length} ${plays.length===1?'play':'plays'} · ${played.size} of ${records.length} records played</p>
+    <div class="segmented">${seg}</div></div>
     ${CFG.sync&&!listenSettings.token?`<div class="card sync-hint"><b>Bring in your listening history</b><p class="note" style="margin:6px 0 10px">Your plays are kept in your private GitHub repository, but this device has no sync token saved, so it can’t fetch them. Enter the token once in Settings and tick “Remember token”.</p><button class="btn small primary" id="go-sync-settings" type="button">Open listening settings</button></div>`:''}
-    <div class="segmented">${seg}</div>${body}${CFG.sync?'':'<p class="preview-banner">Preview: test plays are saved on this device only, separately from your real listening history.</p>'}`; }
+    ${body}${CFG.sync?'':'<p class="preview-banner">Preview: test plays are saved on this device only, separately from your real listening history.</p>'}`; }
 
 /* ---------- summary ---------- */
 function bars(entries,max,kind){ return entries.map(([k,n])=>`<div class="bar-row"${kind?` data-pick="${kind}" data-v="${esc(k)}" role="button" tabindex="0" aria-label="Show ${esc(k)} records"`:''}><div class="bar-top"><span>${esc(k)}</span><span>${n}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(n/max*100).toFixed(1)}%"></div></div></div>`).join(''); }
@@ -618,7 +625,7 @@ function renderSummary(){ const count=(f)=>{const c={};records.forEach(r=>{const
         md=count(r=>r.musicDirector).slice(0,6);
   const lc={}; records.forEach(r=>langs(r).forEach(l=>lc[l]=(lc[l]||0)+1)); const lang=Object.entries(lc).sort((a,b)=>b[1]-a[1]);
   const tracks=records.reduce((s,r)=>s+(r.tracks||[]).length,0);
-  $('#v-summary').innerHTML=`<div class="large-title">Summary</div><p class="subtitle">Your collection at a glance. Tap a row to see those records.</p>
+  $('#v-summary').innerHTML=`<div class="view-head"><div class="large-title">Summary</div><p class="subtitle">Your collection at a glance. Tap a row to see those records.</p></div>
    <div class="stats"><div class="stat"><strong>${records.length}</strong><span>Records</span></div><div class="stat"><strong>${tracks.toLocaleString()}</strong><span>Songs</span></div>
      <div class="stat"><strong>${records.filter(r=>r.ownership==='Pre-Owned').length}</strong><span>Pre-owned</span></div>
      <div class="stat"><strong>${records.filter(r=>r.y.pressing).length}</strong><span>Reissues</span></div></div>
@@ -634,7 +641,7 @@ function renderValue(){ let invested=0,indicative=0,online=0,fallback=0,missing=
   const d=indicative-invested, pct=invested?d/invested*100:0;
   const top=[...movers].sort((a,b)=>b[1]-a[1]).slice(0,5), low=[...movers].sort((a,b)=>a[1]-b[1]).slice(0,3);
   const mrow=([r,diff,p])=>`<div class="row" data-open="${esc(r.id)}" role="button" tabindex="0">${art(r)}<div class="row-text"><div class="row-title">${esc(r.albumTitle)}</div><div class="row-sub">${esc(r.artist)}</div></div><span class="${diff>=0?'cmp up':'cmp down'}" style="margin:0">${diff>=0?'+':'−'}${inr(Math.abs(diff))}</span></div>`;
-  $('#v-value').innerHTML=`<div class="large-title">Value</div><p class="subtitle">Based on online asking prices where available</p>
+  $('#v-value').innerHTML=`<div class="view-head"><div class="large-title">Value</div><p class="subtitle">Based on online asking prices where available</p></div>
    <div class="hero"><small>Indicative value</small><div class="big">${inr(indicative)}</div><div class="delta">${d>=0?'▲':'▼'} ${inr(Math.abs(d))} (${Math.abs(pct).toFixed(0)}%)</div>
      <div class="split"><div><small>You paid</small><b>${inr(invested)}</b></div><div><small>Online quotes</small><b>${online} of ${records.length}</b></div></div></div>
    <div class="cols"><div class="card"><h3>Biggest gains</h3><div class="group" style="margin:-4px -16px -16px">${top.map(mrow).join('')}</div></div>
@@ -654,11 +661,11 @@ function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumb
     ['ok',`Languages tidied: ${new Set(RAW.map(r=>(r.language||'').trim())).size} different spellings (like “Urdu/Hindi”, “Urdu, Punjabi”, “Bengali/Hindi (with English)”) are shown as one language each (the first one written), ${new Set(records.flatMap(langs)).size} languages in all.${records.filter(r=>!langs(r).length).length?` ${records.filter(r=>!langs(r).length).map(r=>esc(r.albumTitle)).join(', ')} has no language set.`:''}`],
     ['info',`Purchase date and condition are empty on all ${records.length} records, so they are hidden until you fill them in.`],
     ['info',`${records.filter(r=>!r.discogsLink).length} records have no Discogs link; ${records.filter(r=>r.marketPriceStatus!=='Listed').length} have no online price yet.`]];
-  $('#v-settings').innerHTML=`<div class="large-title">Settings</div><p class="subtitle">Appearance, currency, listening history and offline covers</p>
+  $('#v-settings').innerHTML=`<div class="view-head"><div class="large-title">Settings</div><p class="subtitle">Appearance, currency, listening history and offline covers</p></div>
    <div class="cols"><div><div class="list-head">Appearance</div><div class="ios-list"><div class="ios-row"><div class="segmented" style="margin:0;flex:1" id="theme-seg">
      ${[['light','Light'],['dark','Dark'],['auto','Automatic']].map(([k,l])=>`<button data-theme-set="${k}" class="${theme===k?'on':''}">${l}</button>`).join('')}</div></div></div>
    <div class="list-head">Currency</div><div class="ios-list"><div class="ios-row"><div class="l">Rupees per US dollar<small>Used to show USD prices in rupees</small></div><input id="fx" type="number" min="1" step="0.5" inputmode="decimal" value="${fx}" aria-label="Rupees per US dollar"></div></div>
-   </div><div><div class="list-head">Data health</div><div class="ios-list">${issues.map(([k,t])=>`<div class="ios-row"><div class="issue"><span class="dot ${k}"></span><div class="l">${t}</div></div></div>`).join('')}</div>
+   </div><div>
    ${CFG.sync?`<div class="list-head">Listening history</div><div class="ios-list">
      <div class="ios-row field"><label for="listen-gh-owner">GitHub username</label><input id="listen-gh-owner" autocomplete="off" value="${esc(listenSettings.owner)}"></div>
      <div class="ios-row field"><label for="listen-gh-repo">Private repository</label><input id="listen-gh-repo" autocomplete="off" placeholder="vinyl-listening-history" value="${esc(listenSettings.repo)}"></div>
@@ -670,7 +677,9 @@ function renderSettings(){ const dupCat={}; records.forEach(r=>{if(r.catalogNumb
    <div class="list-head">Offline</div><div class="ios-list"><div class="ios-row"><div class="l">Save all covers<small id="offline-progress">Covers you view are kept automatically. Save them all for a complete offline gallery.</small></div><button class="btn small" id="offline-save-covers" type="button">Save</button></div>
      <div class="ios-row"><div class="l">Collection<small id="status-text">${esc(dataStatus)}</small></div></div></div>`:
    `<div class="list-head">Listening history</div><div class="ios-list"><div class="ios-row"><div class="l">Sync with GitHub<small>Works in the main app (private repo + restricted token). Off in this preview.</small></div></div></div>`}
-   </div></div><p class="note">Data health shows how the app tidies values for display; your collection file is not changed by this app.</p>`; }
+   </div></div>
+   <div class="list-head">Data health</div><div class="ios-list">${issues.map(([k,t])=>`<div class="ios-row"><div class="issue"><span class="dot ${k}"></span><div class="l">${t}</div></div></div>`).join('')}</div>
+   <p class="note">Data health shows how the app tidies values for display; your collection file is not changed by this app.</p>`; }
 
 /* ---------- navigation & events ---------- */
 function refreshAll(){ if(state.tab==='records'){ if(wide())renderPane(); caption(flowList[state.flowIndex]); if(state.mode==='list'&&!wide())buildList(filtered()); }
