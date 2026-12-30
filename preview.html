@@ -11,17 +11,17 @@
 :root{
   --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBEFDB; --raised:#F5E6C8; --line:#EBDDC3;
   --brass:#C9692A; --brass-soft:#F6DFC8; --maroon:#B3261E; --text:#2E1F12; --muted:#7A6449;
-  --good:#2E7D4F; --bad:#B3261E; --shadow:0 10px 30px rgba(58,38,21,.18); --bar:rgba(255,248,236,.86);
+  --good:#2E7D4F; --bad:#B3261E; --shadow:0 10px 30px rgba(58,38,21,.18); --bar:rgba(255,248,236,.86); --cover-shadow:rgba(58,38,21,.38);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
   --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
   --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
-  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); color-scheme:dark; } }
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-shadow:rgba(0,0,0,.75); color-scheme:dark; } }
 :root[data-theme="dark"]{
   --bg:#15100B; --surface:#211912; --surface-2:#1B140E; --raised:#2C2118; --line:#3A2C20;
   --brass:#F0954D; --brass-soft:#3B2716; --maroon:#F07167; --text:#F4E7D4; --muted:#B59D80;
-  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); color-scheme:dark; }
+  --good:#7BC896; --bad:#F07167; --shadow:0 10px 30px rgba(0,0,0,.5); --bar:rgba(21,16,11,.86); --cover-shadow:rgba(0,0,0,.75); color-scheme:dark; }
 :root{ box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
 html{ scroll-padding-top:env(safe-area-inset-top,0px); }
 body::before{ content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg); }
@@ -81,13 +81,15 @@ button{ font:inherit; color:inherit; }
 .flow-card{ flex:none; width:var(--cover); scroll-snap-align:center; transition:transform .08s linear,opacity .08s linear; cursor:pointer; }
 .flow-card.off{ visibility:hidden; transform:none !important; }
 .flow-card{ margin:0 calc(var(--cover) * -0.12); }
-.flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:0 8px 18px rgba(58,38,21,.28); } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
+.flow-card .art{ width:var(--cover); height:var(--cover); border-radius:4px; }
+.flow-card{ position:relative; }
+.flow-card::before{ content:""; position:absolute; left:0; top:0; width:var(--cover); height:var(--cover); border-radius:4px; box-shadow:0 10px 22px var(--cover-shadow); pointer-events:none; } .flow-card .art .art-t{ font-size:calc(var(--cover) / 11); } .flow-card .art .art-a{ font-size:12px; }
 .flow-card .art{ -webkit-box-reflect:below 2px linear-gradient(transparent 72%,rgba(255,255,255,.28)); }
 .flow-card{ padding-bottom:calc(var(--cover) / 5); }
 .flow-card .reflect{ height:calc(var(--cover) / 4); overflow:hidden; opacity:.25; transform:scaleY(-1); -webkit-mask-image:linear-gradient(to top,#000,transparent); mask-image:linear-gradient(to top,#000,transparent); pointer-events:none; }
 .flow-card .reflect .art{ box-shadow:none; }
 .flow-caption{ text-align:center; padding:4px 10px 0; min-height:112px; }
-.flow-caption h2{ font-size:20px; margin:0 0 2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
+.flow-caption h2{ font-size:24px; letter-spacing:-.2px; margin:0 0 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .flow-caption p{ margin:0; color:var(--muted); font-size:14.5px; }
 .flow-caption .one-line{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .flow-actions{ display:flex; gap:10px; justify-content:center; margin-top:12px; }
 .btn{ border:0; border-radius:10px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; background:var(--raised); color:var(--text); }
@@ -177,7 +179,8 @@ button{ font:inherit; color:inherit; }
 .tile.sel{ background:var(--brass-soft); }
 .cols{ display:block; }
 .lbl-wide{ display:none; }
-@media (min-width:700px) and (max-width:979px){ :root{ --cover:min(56vw,42vh,440px); } .flow-caption h2{ font-size:22px; } }
+@media (min-width:700px) and (max-width:979px){ :root{ --cover:min(56vw,42vh,440px); } .flow-caption h2{ font-size:28px; } }
+@media (min-width:980px){ .flow-caption h2{ font-size:30px; } }
 @media (min-width:980px){
   :root{ --cover:min(34vw,46vh,400px); }
   .view{ padding:0 24px calc(90px + env(safe-area-inset-bottom,0px)); }
@@ -191,6 +194,10 @@ button{ font:inherit; color:inherit; }
   .flow{ margin:0; padding-top:24px; } .flow-caption{ min-height:0; }
   .cols{ display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:0 18px; align-items:start; }
   .lbl-wide{ display:inline; } .lbl-narrow{ display:none; }
+  .flow-card{ margin:0 calc(var(--cover) * 0.015); }
+  .flow-pad{ width:calc(50% - var(--cover) / 2 - var(--cover) * 0.015); }
+  #v-records{ transition:padding-right .32s cubic-bezier(.2,.8,.2,1); }
+  body.panel-open #v-records.active{ padding-right:min(460px,92vw); }
   .sheet{ left:auto; right:0; top:0; bottom:0; width:min(460px,92vw); max-width:none; margin:0; height:100%; border-radius:0; transform:translateX(105%); box-shadow:-10px 0 40px rgba(0,0,0,.22); }
   .sheet.open{ transform:none; } .sheet .grab{ display:none; } .sheet-top{ padding-top:calc(12px + env(safe-area-inset-top,0px)); }
 }
@@ -371,15 +378,17 @@ function buildFlow(list){ const box=$('#flow-box'); flowList=list;
   flow.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
   const place=()=>{const t=cards[state.flowIndex];flow.scrollLeft=t?t.offsetLeft+t.offsetWidth/2-flow.clientWidth/2:0;update()};
   box._place=place; if(box.hidden) box.dataset.pending='1'; else place();
+  if(window.ResizeObserver){ new ResizeObserver(()=>{ if(!box.hidden&&flow.isConnected)place(); }).observe(flow); }
   cards.forEach((c,i)=>c.onclick=()=>{ if(i!==state.flowIndex) c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); openSheet(c.dataset.id); }); }
 function shortArtist(a){ const parts=String(a||'').split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean); return parts.length>1?parts[0]+' & others':String(a||''); }
 function caption(r){ if(!r||!$('#flow-caption'))return; const n=playCount(r.id);
-  $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p class="one-line">${esc(shortArtist(r.artist))}</p><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
+  $('#flow-caption').innerHTML=`<h2>${esc(r.albumTitle)}</h2><p>${esc([yearText(r),r.category].filter(Boolean).join(' · '))}${n?` · played ${n}×`:''}</p>
    <div class="flow-actions"><button class="btn small" data-open="${esc(r.id)}">Details</button><button class="btn small primary" data-play="${esc(r.id)}">Played today</button></div>`; }
 
 /* ---------- detail sheet ---------- */
 let sheetId=null;
 function openSheet(id){ if(!byId[id])return; state.selected=id; sheetId=id; $('#sheet-body').innerHTML=detailHtml(id);
+  if(wide()&&state.tab==='records'&&state.mode==='flow') document.body.classList.add('panel-open');
   $('#sheet-body').scrollTop=0; $('#scrim').classList.add('open'); $('#sheet').classList.add('open'); $('#sheet').style.transform=''; }
 function renderPane(){ const pane=$('#pane'); if(!pane||getComputedStyle(pane).display==='none')return; const id=state.selected||(filtered()[0]||{}).id; pane.innerHTML=id?detailHtml(id):''; pane.scrollTop=0; }
 function detailHtml(id){ const r=byId[id];
@@ -392,7 +401,7 @@ function detailHtml(id){ const r=byId[id];
   const marketLine=r.marketPriceStatus==='Listed'&&r.ask!=null?(valCur(r)==='USD'?usd(r.ask)+' · '+inr(r.ask*fx):inr(r.ask)):(r.marketPriceStatus||'Not checked yet');
   const lp=lastPlay(id);
   const fact=(k,v)=>v?`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`:'';
-  return `<div class="detail-head">${art(r)}<div class="dh-text"><h2>${esc(r.albumTitle)}</h2><p>${esc(r.artist)}</p>
+  return `<div class="detail-head">${art(r)}<div class="dh-text"><h2>${esc(r.albumTitle)}</h2>
      <p class="meta-line">${esc([...new Set([r.category,r.format,r.ownership,r.language].filter(Boolean))].join(' · '))}</p>
      <button class="btn primary" data-play="${esc(r.id)}">Played today</button></div></div>
    <div class="card"><dl class="facts">${fact('You paid',paidText(r))}${fact(r.marketPriceStatus==='Listed'?'Asking online':'Market',marketLine)}</dl>${cmp}<dl class="facts" style="margin-top:14px">
@@ -402,7 +411,7 @@ function detailHtml(id){ const r=byId[id];
      ${r.y.raw&&r.y.pressing?`<p class="note" style="margin:10px 0 0">From your notes: “${esc(r.y.raw)}”</p>`:''}</div>
    <div class="card"><h3>Tracklist · ${(r.tracks||[]).length} songs</h3>${trackHtml}</div>
    ${r.discogsLink?`<a class="link-btn" href="${esc(r.discogsLink)}" target="_blank" rel="noopener">Open on Discogs</a>`:''}`; }
-function closeSheet(){ $('#scrim').classList.remove('open'); const s=$('#sheet'); s.classList.remove('open'); s.style.transform=''; sheetId=null; }
+function closeSheet(){ document.body.classList.remove('panel-open'); $('#scrim').classList.remove('open'); const s=$('#sheet'); s.classList.remove('open'); s.style.transform=''; sheetId=null; }
 // drag the sheet down to close it
 (()=>{ const s=$('#sheet'); let y0=null,dy=0;
   const start=e=>{y0=e.clientY;dy=0;s.style.transition='none'};
